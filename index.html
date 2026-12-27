@@ -3,8 +3,8 @@
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fcfcfa"><meta name="referrer" content="no-referrer">
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css">
-<script src="course.js?v=2" defer></script></head>
+<title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
+<script src="course.js?v=3" defer></script></head>
 <body>
 <header><div class="top wrap">
 <div class="brand"><img src="icon.svg" width="36" height="36" alt="">Camera Lab</div>
@@ -18,8 +18,8 @@
 <section class="welcome">
 <div class="eyebrow" data-en="Video course" data-zh="视频课程"></div>
 <h1 data-en="Operating Systems" data-zh="操作系统"></h1>
-<p class="intro" data-en="Follow a video frame through a camera to see how threads, memory and files work together." data-zh="跟着一帧画面，从相机采集到写入文件，看懂线程、内存和文件怎样协同工作。"></p>
-<div class="stats"><span data-icon="book" data-en="13 weeks" data-zh="13 周"></span><span data-icon="lab" data-en="2 labs" data-zh="2 次实验"></span><span data-icon="film" data-en="46 videos" data-zh="46 个视频"></span></div>
+<p class="intro" data-en="Why does the Stop button freeze? Start with a short story, make a guess, then look inside the camera." data-zh="点了停止，相机怎么没反应？先看个小故事，猜猜结果，再看看相机里面发生了什么。"></p>
+<div class="stats"><span data-icon="book" data-en="13 weeks" data-zh="13 周"></span><span data-icon="lab" data-en="2 labs" data-zh="2 次实验"></span><span data-icon="film" data-en="61 videos" data-zh="61 个视频"></span></div>
 <form id="gate" autocomplete="off">
 <label for="code" data-en="Class code" data-zh="班级码"></label>
 <div class="field"><input id="code" type="password" maxlength="64" required spellcheck="false" autocapitalize="characters" autocomplete="off" placeholder="XXXX-XXXX-XXXX-XXXX" aria-describedby="hint problem"><button id="eye" type="button" class="square"></button></div>
@@ -33,7 +33,7 @@
 <section id="viewer">
 <div class="kicker"><span id="week"></span><span data-en="Operating Systems" data-zh="操作系统"></span></div>
 <h1 id="title"></h1>
-<div id="versions"></div>
+<div id="versions"></div><p id="modeHint"></p>
 <div id="theatre">
 <div class="stage">
 <div id="image"><video id="screen" playsinline muted preload="auto" disablepictureinpicture></video></div>
@@ -42,7 +42,7 @@
 <div id="loading" role="status" hidden></div>
 <div id="error" hidden><span id="reason"></span><button id="retry" data-en="Try again" data-zh="重试"></button></div>
 </div>
-<div id="captions"><div id="capen" lang="en"></div><div id="capzh" lang="zh"></div></div>
+<div id="prompt" aria-live="polite" hidden></div><div id="captions"><div id="capen" lang="en"></div><div id="capzh" lang="zh"></div></div>
 <div class="transport">
 <input id="timeline" type="range" min="0" max="1" value="0" step=".01">
 <div class="bar"><button id="play"></button><button id="back"></button><button id="forward"></button><div id="clock">0:00 / 0:00</div>
@@ -57,7 +57,7 @@
 <label><span data-icon="cc" data-en="Captions" data-zh="字幕"></span><select id="subs"></select></label>
 </div>
 </div>
-<div id="chapterRow"><span data-icon="list" data-en="Chapter" data-zh="章节"></span><select id="chapter"></select></div>
+<label id="holdPanel" hidden><input type="checkbox" id="hold"> <span data-en="Pause for practice questions" data-zh="遇到练习题时暂停"></span></label><div id="chapterRow"><span data-icon="list" data-en="Chapter" data-zh="章节"></span><select id="chapter"></select></div>
 <details id="transcript"><summary data-en="Transcript" data-zh="双语讲稿"></summary><div id="lines"></div></details>
 </section>
 <aside>

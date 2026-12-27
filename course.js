@@ -39,8 +39,9 @@ let cc=pref('captions')||'en',speaker={zh:pref('zh')==='2'?2:0,en:pref('en')==='
 let key,catalog=[],unit=null,item=null,stampId=0,controller,ready=false,wantsPlay=false,serial=0,seekTarget=0,chapter=-1,sentence=-1,timer,played=new Map(),mode='g';
 const T=(en,cn)=>zh?cn:en;
 const nameOf=u=>u.title[zh?0:1];
+const progressKey=u=>(u.id[0]==='s'?'newP':'p')+u.id;
 const label=u=>u.id==='x00'?T('Overview','课程总览'):u.k[0]==='L'?T('Lab '+u.k[1],'实验 '+u.k[1]):T('Week '+u.k,'第 '+Number(u.k)+' 周');
-const version=id=>({s:T('Short','动画短片'),o:T('Slide by slide','逐页讲解'),g:T('Guided','课堂精讲'),x:T('Overview','总览')})[id[0]];
+const version=id=>({s:T('Make a guess','先猜一猜'),e:T('Learn it','讲明白'),o:T('Slide review','逐页复习'),g:T('Full class','完整课堂'),x:T('Overview','总览')})[id[0]];
 function list(target,items,sel){target.replaceChildren();for(let [val,txt] of items)target.add(new Option(txt,val));target.value=sel}
 function notice(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2600)}
 function setUI(){
@@ -52,7 +53,9 @@ function setUI(){
  $('guide').title=T('How to watch','观看指南');$('language').title=T('Switch menus to Chinese','将菜单切换为英文');
  const steps=[
  ['lock',T('Sign in with the class code','用班级码登录'),T('Enter the code from your instructor. No personal account is needed. On a shared computer, sign out when you finish.','输入老师发的班级码，无需个人账号。使用公共电脑时，请在看完后退出。')],
- ['film',T('Choose a video','挑选视频'),T('Pick a week or lab from Course videos. On a phone, scroll below the player. Start with Short, then try Guided or Slide by slide. Press Play.','在课程目录选择周次或实验，手机上请向下滑动。可以先看动画短片，再看课堂精讲或逐页讲解。点播放开始。')],
+ ['film',T('Start with a story','从故事开始'),T('Pick a week or lab. The list is below the player on a phone. Choose Make a guess and press Play. When the video pauses, pick an answer or choose Just watch.','选择周次或实验，手机上目录在播放器下方。点“先猜一猜”播放。暂停时可以猜，也可以点“直接看结果”。')],
+ ['book',T('Learn one idea','一次只学一个概念'),T('Learn it connects the story to a camera and gives you a new problem to try. Click Replay if you want to see it again.','“讲明白”把故事用到相机上，再给你一道换了条件的小题。可以点“再看一遍”重播。')],
+ ['list',T('When you want more detail','需要深入或复习时'),T('In Full videos, choose Full class for the lesson with demonstrations and practice. Use Slide review to find a particular page of the presentation.','展开“长视频”。“完整课堂”穿插演示和练习，“逐页复习”按课件页序讲，方便直接找某一页。')],
  ['monitor',T('Set the picture and menus separately','分别切换画面和菜单'),T('Picture changes the slides or animation. The overview has Chinese visuals only. The language button at the top changes the menus.','“画面”切换课件或动画语言。总览仅提供中文画面。右上角按钮只切换网页菜单。')],
  ['mic',T('Choose the narrator','选择旁白'),T('Under the video, choose Audio, then Voice. English offers Zira and Joe. Mandarin offers Huihui and Kangkang. The video keeps your place.','先选“旁白语言”，再选“声音”。英语有 Zira 和 Joe，普通话有慧慧和康康。更换时保留进度。')],
  ['cc',T('Show or hide captions','开关字幕'),T('Choose English, 中文, Both or Off under Captions. In full screen, use the sliders icon to open these controls.','在“字幕”中选择英语、中文、双语或关闭。全屏时点击调节图标，展开这些设置。')],
@@ -60,7 +63,7 @@ function setUI(){
  ];
  $('steps').replaceChildren();for(let [k,title,desc] of steps){let row=el('section'),d=el('div');row.innerHTML=icon(k);d.append(el('strong',title),el('p',desc));row.append(d);$('steps').append(row)}
  $('example').textContent=T('Try English slides with a Mandarin explanation. Set Picture to English, Audio to Mandarin, Voice to Kangkang and Captions to Both.','试一次英文课件配中文讲解。画面选 English，旁白语言选普通话，声音选康康，字幕选双语。');
- if(item){buildMenu();renderList();if(unit)makeScript();progress()}
+ if(item){buildMenu();renderList();if(unit)makeScript();progress();if(panel)showPrompt()}
 }
 function eye(){let hidden=$('code').type==='password';tool('eye',hidden?'eye':'hidden',hidden?T('Show code','显示班级码'):T('Hide code','隐藏班级码'))}
 $('eye').onclick=()=>{$('code').type=$('code').type==='password'?'text':'password';eye()};
@@ -92,7 +95,7 @@ async function contents(response,path,signal){
  return bytes;
 }
 async function unlock(k,path,signal){
- const raw=await contents(await request('media/'+path+'.bin',signal),path,signal);
+ const raw=await contents(await request('media/'+path+'.bin'+(/^(index|s|e)/.test(path)?'?v=3':''),signal),path,signal);
  return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:utf.encode(path)},k,raw.subarray(12));
 }
 $('gate').onsubmit=async e=>{
@@ -109,7 +112,7 @@ $('gate').onsubmit=async e=>{
   catalog=decode(await unlock(derived,'index.json'));key=derived;
   $('code').value='';$('login').hidden=true;$('exit').hidden=$('course').hidden=false;
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
-  for(const u of catalog)played.set(u.id,Number(pref('p'+u.id))||0);
+  for(const u of catalog)played.set(u.id,Number(pref(progressKey(u)))||0);
   window.scrollTo(0,0);go(start);
  }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
  finally{$('enter').disabled=false;$('enter').querySelector('span').textContent=T('Sign in to watch','登录观看')}
@@ -118,11 +121,8 @@ $('gate').onsubmit=async e=>{
 function buildMenu(){
  $('week').textContent=label(item);$('title').textContent=nameOf(item);document.title=nameOf(item)+' · Camera Lab';$('versions').replaceChildren();
  const over=item.id==='x00';
- if(!over)for(const id of ['s','g','o']){
-   const u=catalog.find(t=>t.id===id+item.k),b=el('button');
-   b.innerHTML=icon({s:'film',g:'book',o:'monitor'}[id]);b.append(version(id),el('span',stamp(Math.round(u.duration))));
-   b.dataset.id=u.id;b.setAttribute('aria-pressed',String(item===u));b.onclick=()=>{if(item!==u)go(u)};$('versions').append(b)
- }
+ showMode();
+ $('holdPanel').hidden=item.id[0]!=='g';
  list(pic,over?[['zh',T('中文 only','仅中文')]]:[['en','English'],['zh','中文']],over?'zh':view);
  pic.disabled=over;
  list(lang,[['en','English'],['zh',T('Mandarin','普通话')]],dub);
@@ -137,7 +137,7 @@ function renderList(){
   let b=el('button'),active=item===u;b.dataset.id=u.id;
   const isLab=u.k[0]==='L';let mark=el('span','','marker'+(isLab&&!active?' lab':''));
   if(active||isLab||u.id==='x00')mark.innerHTML=icon(active?'play':isLab?'lab':'film');else mark.textContent=u.k;
-  let d=el('span','','name');d.append(el('small',label(u)+' · '+stamp(Math.round(u.duration))),nameOf(u));
+  let d=el('span','','name');d.append(el('small',label(u)+' · '+stamp(Math.round(u.duration))),u.id[0]==='s'&&u.story?duo(u.story):nameOf(u));b.title=nameOf(u);
   let p=el('span','','progress');p.append(el('i'));p.hidden=true;d.append(p);
   b.append(mark,d);if(active){b.classList.add('active');b.setAttribute('aria-current','true')}
   b.onclick=()=>{if(u!==item)go(u);window.scrollTo({top:0,behavior:'instant'})};root.append(b);markPlayed(u);
@@ -150,7 +150,7 @@ function markPlayed(u){
 }
 function save(){
  if(!item||!ready||!Number.isFinite(v.currentTime))return;
- let pos=v.ended?item.duration:v.currentTime;played.set(item.id,pos);pref('p'+item.id,String(pos));markPlayed(item)
+ let pos=v.ended?item.duration:v.currentTime;played.set(item.id,pos);pref(progressKey(item),String(pos));markPlayed(item)
 }
 function makeScript(){
  chapter=sentence=-1;
@@ -174,7 +174,7 @@ function progress(){
  $('clock').textContent=stamp(t)+' / '+stamp(Math.round(item.duration));$('timeline').setAttribute('aria-valuetext',$('clock').textContent);
  $('cover').classList.toggle('started',t>.08);
  if(!unit)return;
- renderCaps();let c=at(unit.ch,t);if(c!==chapter){chapter=c;$('chapter').value=c}
+ checkpoint(t);renderCaps();let c=at(unit.ch,t);if(c!==chapter){chapter=c;$('chapter').value=c}
  let j=at(unit.cues,t);if(j!==sentence){
   let list=$('lines');list.children[sentence]?.classList.remove('active');sentence=j;let b=list.children[j];b?.classList.add('active');
   if(b&&$('transcript').open&&!list.matches(':hover'))list.scrollTop=b.offsetTop-list.firstChild.offsetTop-40
@@ -194,6 +194,7 @@ function state(){
 function stop(){++serial;wantsPlay=false;v.pause();a.pause();state()}
 function seek(seconds){
  if(!item)return;
+ if(panel)clearPrompt();
  let t=Math.max(0,Math.min(item.duration,seconds));
  seekTarget=t;
  if(ready){v.currentTime=t;a.currentTime=t;save()}progress()
@@ -205,6 +206,8 @@ function resync(force=false){
  if(a.paused&&v.currentTime<item.duration-.15)a.play().catch(e=>{if(e.name!=='AbortError'&&ready&&!v.paused){stop();notice(T('Press Play to enable audio.','请点击播放以启用旁白。'))}})
 }
 function start(){
+ if(panel==='ask'||panel==='why'){reveal();return}
+ if(panel)clearPrompt();
  if(!ready){wantsPlay=true;return}
  if(v.ended||v.currentTime>item.duration-.065)seek(0);
  let cur=++serial;
@@ -237,7 +240,7 @@ async function track(path,signal){
  return tracks.get(path);
 }
 function go(u){
- save();stop();ready=false;controller?.abort();purge();
+ save();stop();ready=false;controller?.abort();purge();clearPrompt();heldAt=-1;guess=-1;
  item=u;unit=null;sentence=chapter=-1;$('chapter').replaceChildren();$('lines').replaceChildren();
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
@@ -247,6 +250,7 @@ function go(u){
 async function load(){
  let id=++stampId,again=ready?!v.paused:wantsPlay;
  if(ready)seekTarget=v.currentTime;
+ if(panel)$('prompt').hidden=true;
  ready=false;stop();wantsPlay=again;controller?.abort();controller=new AbortController();
  const signal=controller.signal;
  $('loading').textContent=T('Loading video…','正在加载视频…');$('loading').hidden=false;$('error').hidden=true;$('play').disabled=true;$('cover').hidden=true;
@@ -274,7 +278,7 @@ async function load(){
   if(!unit){unit=data;makeScript()}
   v.playbackRate=a.playbackRate=parseFloat(speed.value);v.muted=true;
   v.currentTime=seekTarget;a.currentTime=seekTarget;ready=true;
-  $('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;progress();state();if(wantsPlay)start();
+  $('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;progress();state();if(panel)showPrompt();if(wantsPlay)start();
  }catch(e){
   if(id!==stampId||signal.aborted)return;
   controller.abort();
@@ -311,10 +315,96 @@ v.onplay=state;v.onplaying=()=>resync(true);
 v.onpause=()=>{a.pause();state();save()};
 v.onwaiting=()=>a.pause();v.onseeking=()=>a.pause();
 v.onseeked=()=>{progress();resync(true)};
-v.onended=()=>{stop();save();progress()};
+v.onended=()=>{if(!ready)return;stop();save();progress();if(unit?.prompt){panel='end';showPrompt()}};
 v.ontimeupdate=()=>{if(ready){progress();resync()}};
 setInterval(()=>{if(ready&&!v.paused)save()},2500);
 window.addEventListener('pagehide',()=>{save();stop()});
 window.addEventListener('hashchange',()=>{let u=catalog.find(x=>x.id===location.hash.slice(1));if(u&&u!==item)go(u)});
-setUI();
+let panel='',heldAt=-1,guess=-1;
+const duo=pair=>pair[zh?0:1];
+function showMode(){
+ const id=item.id[0], k=item.k, host=$('versions');
+ $('modeHint').textContent=({
+  s:T('Watch the story. It will pause so you can guess what happens next.','先看一个故事。画面停下时，猜猜接下来会发生什么。'),
+  e:T('See how the story works inside a camera. Then try it yourself.','跟着故事看相机怎么工作，再试着判断一个新情况。'),
+  g:k.startsWith('L')?T('Follow the instructor through the lab. Pause to try the next step yourself.','跟着老师做一遍实验，暂停后再自己试。'):T('Follow the full lesson with worked examples and questions.','跟着老师学完整节课，中间有动画演示和练习。'),
+  o:T('Review the slides in order. Choose a slide below the video to jump to it.','按课件页序复习。在下方选页，直接跳到你需要的地方。'),
+  x:T('Follow a single recording through the camera.','从按下录像键开始，跟着一次拍摄走完全程。')
+ })[id];
+ if(id==='x')return;
+ for(const tag of ['s','e']){
+   const u=catalog.find(t=>t.id===tag+k);if(!u)continue;
+   const b=el('button');b.innerHTML=icon(tag==='s'?'film':'book');
+   b.append(version(tag),el('span',stamp(Math.round(u.duration))));
+   b.dataset.id=u.id;b.setAttribute('aria-pressed',String(item===u));b.onclick=()=>{if(item!==u)go(u)};host.append(b);
+ }
+ const more=el('select');more.id='deep';
+ more.setAttribute('aria-label',T('Full class or slide review','完整课或逐页复习'));
+ const blank=new Option(T('Full videos','长视频'),'');blank.disabled=true;more.add(blank);
+ for(const tag of ['g','o']){
+   const u=catalog.find(t=>t.id===tag+k);
+   more.add(new Option(version(tag)+' · '+stamp(Math.round(u.duration)),u.id));
+ }
+ more.value=['o','g'].includes(id)?item.id:'';
+ more.onchange=()=>{const u=catalog.find(t=>t.id===more.value);if(u&&u!==item)go(u)};
+ host.append(more)
+}
+function clearPrompt(){
+ panel='';$('prompt').hidden=true;$('prompt').replaceChildren();$('cover').disabled=false
+}
+function action(text,fn,cls=''){
+ const b=el('button',text,cls);b.onclick=fn;return b
+}
+function showPrompt(){
+ const host=$('prompt'),q=unit?.prompt;if(!panel||!unit)return;
+ host.replaceChildren();host.hidden=false;host.dataset.state=panel;$('cover').disabled=true;
+ const row=el('div','','pick');
+ if(panel==='ask'){
+   host.append(el('strong',duo(q.question)));
+   q.choices.forEach((v,i)=>row.append(action(duo(v),()=>answer(i),'answer')));
+   row.append(action(T('Just watch','直接看结果'),()=>answer(-1),'skip'));
+ }else if(panel==='why'){
+   const lead=guess===q.correct?T('You got it. ','猜对了。'):T('Here’s what happens. ','一起看看原因。');
+   host.append(el('strong',lead+duo(q.why)));
+   row.append(action(T('Watch it happen','看动画验证'),reveal,'answer'));
+   if(guess!==q.correct)row.append(action(T('Try again','再猜一次'),()=>{panel='ask';showPrompt()},'skip'))
+ }else if(panel==='end'){
+   const tag=item.id[0]==='s'?'e':'g',next=catalog.find(u=>u.id===tag+item.k);
+   host.append(el('strong',duo(q.take)));
+   row.append(action(version(tag)+' · '+stamp(Math.round(next.duration)),()=>{clearPrompt();go(next);wantsPlay=true},'answer'));
+   row.append(action(T('Replay','再看一遍'),()=>{clearPrompt();seek(0);start()},'skip'))
+ }else if(panel==='think'){
+   host.append(el('strong',T('Take a moment. What do you expect?','想一想，你觉得会发生什么？')));
+   row.append(action(T('Show the answer','继续看答案'),()=>{clearPrompt();start()},'answer'));
+   row.append(action(T('Hear it again','再听题目'),()=>{const startAt=unit.stops[heldAt][2];clearPrompt();seek(startAt);start()},'skip'))
+ }
+ host.append(row);
+ if(!document.fullscreenElement&&!box.classList.contains('wide')&&host.getBoundingClientRect().bottom>innerHeight-8)host.scrollIntoView({block:'nearest'});
+}
+function answer(n){
+  if(n<0){reveal();return}
+  guess=n;panel='why';showPrompt()
+}
+function reveal(){
+ const t=unit.prompt.reveal;
+ clearPrompt();seek(t);start()
+}
+function checkpoint(t){
+ if(!ready||!unit||v.seeking||v.ended||panel)return;
+ const q=unit.prompt;
+ if(q){
+  if(t<q.ask-.16)heldAt=-1;
+  if(!v.paused&&heldAt<0&&t>=q.ask&&t<q.reveal-.04){
+   heldAt=0;stop();panel='ask';showPrompt()
+  }
+ }else if(item.id[0]==='g'&&$('hold').checked){
+   const j=unit.stops.findIndex(([a,b])=>t>=a&&t<b-.08);
+   if(j===-1)heldAt=-1;
+   else if(!v.paused&&j!==heldAt){heldAt=j;stop();panel='think';showPrompt()}
+ }
+}
+$('hold').checked=pref('hold')!=='no';
+$('hold').onchange=()=>{pref('hold',$('hold').checked?'yes':'no');if(panel==='think')clearPrompt()};
 
+
+setUI();

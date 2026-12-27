@@ -52,3 +52,27 @@ dialog{max-width:min(550px,94vw);max-height:90dvh;border:0;border-radius:18px;pa
 #manual .heading{position:sticky;top:-23px;background:white;padding-block:5px;border-bottom:1px solid var(--line);z-index:2}
 @media(min-width:1001px) and (max-height:1020px){#course{padding-top:18px;max-width:min(1432px,142vh)}.top{height:64px}#title{font-size:1.82rem;margin-bottom:10px}#versions{margin-bottom:12px}#options{padding:10px 15px 14px}#captions{font-size:1.1rem}}
 @media(max-width:620px){#manual .heading{top:-17px}}
+
+#versions{margin:0;gap:8px}#versions button{padding-inline:15px;min-height:42px}
+#versions select{font-size:.92rem;min-height:42px;margin-left:4px;padding-right:38px;max-width:45%;background-color:#f6faf8}
+#versions select:valid:not(:has(option:checked:disabled)){background-color:#e1f1ea;border-color:#94bbae;color:#103d39;font-weight:650}
+#modeHint{color:var(--sub);margin:8px 0 14px;line-height:1.4;font-size:.95rem}
+#holdPanel{display:flex;align-items:center;font-size:.94rem;color:var(--sub);gap:7px;margin:17px 0 0;font-weight:500;cursor:pointer}
+#hold{accent-color:var(--teal);width:18px;height:18px;margin:0}
+#prompt{color:#fff;text-align:center;padding:15px 20px 10px;background:#102e31}
+#prompt strong{display:block;font-size:clamp(1rem,1.35vw,1.25rem);max-width:66ch;line-height:1.36;margin:auto;text-wrap:pretty;font-weight:600}
+.pick{display:flex;justify-content:center;align-items:center;gap:10px;margin-top:12px;flex-wrap:wrap}
+.pick button{padding:10px 18px;font-size:1rem;min-height:42px;color:#143b3c;background:#c6f4df;border:1px solid #c6f4df}
+.pick button:hover{background:#fff;color:#103c3b}
+.pick .skip{color:#fff;border-color:#7c9a99;background:transparent}
+#prompt:not([hidden])+#captions{display:none}
+#prompt:not([hidden]){scroll-margin-bottom:78px}
+#theatre:has(#prompt:not([hidden])) #cover{cursor:default}
+#theatre:has(#prompt:not([hidden])) #cover svg{display:none}
+@media(max-width:620px){
+#versions{gap:5px;flex-wrap:wrap}#versions button{padding:6px 3px;font-size:.87rem;line-height:1.2}
+#versions select{max-width:36%;height:48px;min-width:0;margin-left:0;padding:4px 24px 4px 8px;font-size:.87rem;background-position:center right 6px}
+#modeHint{font-size:.9rem;margin:7px 0 12px}
+#prompt{padding:11px 8px 8px}.pick{gap:6px;margin-top:9px}.pick button{flex:1;padding:7px 9px;font-size:.9rem}.pick button.skip{font-weight:500;font-size:.86rem}
+}
+@media(orientation:landscape) and (max-height:520px){#prompt{padding:6px}#prompt strong{font-size:.92rem}.pick{margin-top:5px}.pick button{font-size:.92rem;min-height:30px;padding:4px 12px}}
