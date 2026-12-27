@@ -76,8 +76,23 @@ async function request(path,signal){
  return res;
 }
 const utf=new TextEncoder(),decode=x=>JSON.parse(new TextDecoder().decode(x));
+async function contents(response,path,signal){
+ const size=Number(response.headers.get('content-length'));
+ if(!signal||!response.body||!size||size>16000000||!path.includes('/')||response.headers.get('content-encoding'))return new Uint8Array(await response.arrayBuffer());
+ const bytes=new Uint8Array(size);
+ const reader=response.body.getReader();
+ let done=0;
+ while(true){
+  const part=await reader.read();
+  if(part.done)break;
+  bytes.set(part.value,done);done+=part.value.byteLength;
+  if(!signal.aborted)signal.report?.(path,done/size);
+ }
+ if(done!==size)throw Error('Incomplete file');
+ return bytes;
+}
 async function unlock(k,path,signal){
- const raw=new Uint8Array(await (await request('media/'+path+'.bin',signal)).arrayBuffer());
+ const raw=await contents(await request('media/'+path+'.bin',signal),path,signal);
  return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:utf.encode(path)},k,raw.subarray(12));
 }
 $('gate').onsubmit=async e=>{
@@ -93,7 +108,7 @@ $('gate').onsubmit=async e=>{
   const derived=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(config.salt),c=>c.charCodeAt(0)),iterations:config.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
   catalog=decode(await unlock(derived,'index.json'));key=derived;
   $('code').value='';$('login').hidden=true;$('exit').hidden=$('course').hidden=false;
-  let start=[location.hash.slice(1),pref('last'),'g01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
+  let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
   for(const u of catalog)played.set(u.id,Number(pref('p'+u.id))||0);
   window.scrollTo(0,0);go(start);
  }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
@@ -238,10 +253,20 @@ async function load(){
  progress();
  try{
   let u=item;
+  const picture=u.id+'/'+(u.id==='x00'?'ZH':view.toUpperCase())+'.mp4';
+  const sound=u.id+'/'+speaker[dub]+'.m4a';
+  let parts=new Map([picture,sound].filter(f=>!tracks.has(f)).map(f=>[f,0])),shown=-1;
+  signal.report=(path,frac)=>{
+   if(signal.aborted||id!==stampId||!parts.has(path))return;
+   parts.set(path,frac);
+   const value=Math.floor(100*Array.from(parts.values()).reduce((a,b)=>a+b,0)/parts.size);
+   if(value!==shown){
+    shown=value;
+    $('loading').textContent=value>=100?T('Preparing video…','正在准备播放…'):T('Loading video','正在加载视频')+' · '+value+'%';
+   }
+  };
   const [data,video,audio]=await Promise.all([
-   unit||unlock(key,u.id+'.json',signal).then(decode),
-   track(u.id+'/'+(u.id==='x00'?'ZH':view.toUpperCase())+'.mp4',signal),
-   track(u.id+'/'+speaker[dub]+'.m4a',signal)
+   unit||unlock(key,u.id+'.json',signal).then(decode),track(picture,signal),track(sound,signal)
   ]);
   if(id!==stampId)return;
   await Promise.all([attach(v,video,signal),attach(a,audio,signal)]);
@@ -252,6 +277,7 @@ async function load(){
   $('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;progress();state();if(wantsPlay)start();
  }catch(e){
   if(id!==stampId||signal.aborted)return;
+  controller.abort();
   $('loading').hidden=true;$('error').hidden=false;
   $('reason').textContent=T('The video could not load. Check your connection, then retry.','视频加载失败，请检查网络再重试。')
  }
