@@ -3,6 +3,7 @@ const $=id=>document.getElementById(id);
 const art={
  save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',
  chat:'M3 4H21V17H11L5 21V17H3ZM7 9h10M7 12.5h6',
+ prior:'M15 5L8 12L15 19',after:'M9 5L16 12L9 19',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.7 2.5c-1.6 1-1.7 1.3-1.7 2.5m0 3v.1',
  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-8 9.5 0 20 8-10.5 0-20',
  exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
@@ -58,17 +59,17 @@ function setUI(){
  ['film',T('Start with a story','从故事开始'),T('Pick a week or lab. The list is below the player on a phone. Choose Make a guess and press Play. When the video pauses, pick an answer or choose Just watch.','选择周次或实验，手机上目录在播放器下方。点“先猜一猜”播放。暂停时可以猜，也可以点“直接看结果”。')],
  ['book',T('Learn one idea','一次只学一个概念'),T('Learn it connects the story to a camera and gives you a new problem to try. Click Replay if you want to see it again.','“讲明白”把故事用到相机上，再给你一道换了条件的小题。可以点“再看一遍”重播。')],
  ['list',T('When you want more detail','需要深入或复习时'),T('In Full videos, choose Full class for the lesson with demonstrations and practice. Use Slide review to find a particular page of the presentation.','展开“长视频”。“完整课堂”穿插演示和练习，“逐页复习”按课件页序讲，方便直接找某一页。')],
- ['monitor',T('Browse and save the slides','查看与下载课件'),T('Slides opens the English deck. Pick a page or another week. Download PPTX keeps the original animations. Watch this slide starts the explanation at that page.','点“课件”打开英文课件，选周次和页码。下载的 PPTX 保留原动画，也可以点“从此页播放”听讲解。')],
+ ['monitor',T('Browse and save the slides','查看与下载课件'),T('Slides opens the English deck. Choose a page or week. Read text works even when the image is unavailable. Download PPTX keeps the original animations. Watch this slide starts the explanation at that page.','点“课件”打开英文课件，选周次和页码。图片加载慢时可点“阅读文字”。下载的 PPTX 保留原动画，也可以点“从此页播放”听讲解。')],
  ['save',T('Download your video','下载视频'),T('Choose a picture and narrator, then use Download and Save MP4. Switch subtitles in a compatible player.','选好画面与旁白，点“下载视频”，再点“保存 MP4”。在支持字幕的播放器里可以切换字幕。')],
  ['chat',T('Ask a question','随时提问'),T('Ask OS searches the lessons in English and Chinese. Open a slide or video from the answer to check it. Your question stays in this browser.','课程答疑支持中英文提问。点答案下面的页码或时间即可核对原文，问题留在本浏览器。')],
  ['monitor',T('Set the picture and menus separately','分别切换画面和菜单'),T('Picture changes the slides or animation. The overview has Chinese visuals only. The language button at the top changes the menus.','“画面”切换课件或动画语言。总览仅提供中文画面。右上角按钮只切换网页菜单。')],
  ['mic',T('Choose the narrator','选择旁白'),T('Under the video, choose Audio, then Voice. English offers Zira and Joe. Mandarin offers Huihui and Kangkang. The video keeps your place.','先选“旁白语言”，再选“声音”。英语有 Zira 和 Joe，普通话有慧慧和康康。更换时保留进度。')],
  ['cc',T('Show or hide captions','开关字幕'),T('Choose English, 中文, Both or Off under Captions. In full screen, use the sliders icon to open these controls.','在“字幕”中选择英语、中文、双语或关闭。全屏时点击调节图标，展开这些设置。')],
- ['list',T('Replay a difficult idea','回看难点'),T('Use Chapter or click a line in Transcript to jump. Slow down with the 1× menu. Your place is saved in this browser.','从章节下拉菜单或双语讲稿中点选一句即可跳转。用 1× 菜单调慢语速。进度会保存在本浏览器。')]
+ ['list',T('Replay a difficult idea','回看难点'),T('You can choose a chapter before the video finishes loading. Use the arrows to change chapters or click a line in Transcript to jump. Slow down with the 1× menu. Your place is saved in this browser.','视频加载时就能选章节。点左右箭头切换章节，或在双语讲稿里点选一句跳转。用 1× 菜单调慢语速。进度会保存在本浏览器。')]
  ];
  $('steps').replaceChildren();for(let [k,title,desc] of steps){let row=el('section'),d=el('div');row.innerHTML=icon(k);d.append(el('strong',title),el('p',desc));row.append(d);$('steps').append(row)}
  $('example').textContent=T('Try English slides with a Mandarin explanation. Set Picture to English, Audio to Mandarin, Voice to Kangkang and Captions to Both.','试一次英文课件配中文讲解。画面选 English，旁白语言选普通话，声音选康康，字幕选双语。');
- if(item){buildMenu();renderList();if(unit)makeScript();progress();if(panel)showPrompt()}
+ if(item){buildMenu();renderList();chapterMenu();makeScript();statusLabel();progress();if(panel)showPrompt()}
 }
 function eye(){let hidden=$('code').type==='password';tool('eye',hidden?'eye':'hidden',hidden?T('Show code','显示班级码'):T('Hide code','隐藏班级码'))}
 $('eye').onclick=()=>{$('code').type=$('code').type==='password'?'text':'password';eye()};
@@ -76,33 +77,136 @@ $('language').onclick=()=>{zh=!zh;pref('language',zh?'zh':'en');setUI();uiSuppor
 $('guide').onclick=()=>{$('manual').showModal();$('manual').scrollTop=0};
 $('close').onclick=()=>$('manual').close();
 $('manual').onclick=e=>{if(e.target===$('manual')&&!document.elementsFromPoint(e.clientX,e.clientY).some(n=>n!==$('manual')&&$('manual').contains(n)))$('manual').close()};
-$('exit').onclick=()=>{save();stop();controller?.abort();key=null;$('code').value='';location.reload()};
+$('exit').onclick=()=>{save();stop();controller?.abort();noteController?.abort();key=null;$('code').value='';location.reload()};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notice(T('Video link copied. Share the class code separately.','视频链接已复制，请另行发送班级码。'))}catch{window.prompt(T('Copy this link','复制此链接'),location.href)}};
-async function request(path,signal){
- let res=await fetch(path,{signal,credentials:'omit',referrerPolicy:'no-referrer'});
- if(!res.ok)throw Error('HTTP '+res.status);
- return res;
-}
 const utf=new TextEncoder(),decode=x=>JSON.parse(new TextDecoder().decode(x));
-async function contents(response,path,signal){
- const size=Number(response.headers.get('content-length'));
- if(!signal||!response.body||!size||size>16000000||!path.includes('/')||response.headers.get('content-encoding'))return new Uint8Array(await response.arrayBuffer());
- const bytes=new Uint8Array(size);
- const reader=response.body.getReader();
- let done=0;
- while(true){
-  const part=await reader.read();
-  if(part.done)break;
-  bytes.set(part.value,done);done+=part.value.byteLength;
-  if(!signal.aborted)signal.report?.(path,done/size);
+const abortError=()=>new DOMException('Aborted','AbortError');
+function check(signal){if(signal?.aborted)throw abortError()}
+const unpack=async bytes=>decode(await new Response(new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'))).arrayBuffer());
+const decrypt=(k,path,raw)=>crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:utf.encode(path)},k,raw.subarray(12));
+let outline;
+async function readOutline(k){
+ if(typeof DecompressionStream==='undefined')return decode(await unlock(k,'outline.json'));
+ const bytes=Uint8Array.from(atob(BOOT.outline),c=>c.charCodeAt(0));
+ return unpack(await decrypt(k,'outline.gz',bytes))
+}
+// Cache only authenticated ciphertext. Neither the class code nor the key is stored.
+let storage,trim=Promise.resolve();
+async function assetCache(){
+ if(window.offlineBytes)return null;
+ try{
+  if(!storage)storage=caches.open('camera-lab-assets-5');
+  return await storage
+ }catch{return null}
+}
+function saveAsset(cache,url,bytes){
+ if(!cache)return;
+ const category=url.includes('/pages/')?'pages':/\.(mp4|m4a|pptx)\.bin/.test(url)?'large':'notes';
+ const cap={pages:180,large:20,notes:68}[category];
+ trim=trim.then(async()=>{
+  await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}));
+  if(category==='notes')return;
+  const keys=(await cache.keys()).filter(q=>category==='pages'?q.url.includes('/pages/'):/\.(mp4|m4a|pptx)\.bin/.test(q.url));
+  for(let n=0;n<keys.length-cap;n++)await cache.delete(keys[n])
+ }).catch(()=>{})
+}
+async function fromWire(url,path,signal,again){
+ const ctl=new AbortController(),cancel=()=>ctl.abort();
+ let deadline;
+ const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?4500:9500)};
+ check(signal);signal?.addEventListener('abort',cancel,{once:true});arm();
+ try{
+  const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
+  if(!res.ok){
+   const err=Error('HTTP '+res.status);err.permanent=[400,401,403,404,410].includes(res.status);throw err
+  }
+  const size=res.headers.has('content-encoding')?0:Number(res.headers.get('content-length'));
+  if(!res.body?.getReader)return new Uint8Array(await res.arrayBuffer());
+  const reader=res.body.getReader(),blocks=[];
+  let total=0;
+  while(true){
+   const part=await reader.read();if(part.done)break;
+   arm();blocks.push(part.value);total+=part.value.byteLength;
+   if(size)signal?.report?.(path,Math.min(1,total/size))
+  }
+  if((size&&total!==size)||total<29)throw Error('Incomplete file');
+  const raw=new Uint8Array(total);let offset=0;
+  for(const block of blocks){raw.set(block,offset);offset+=block.length}
+  return raw
+ }catch(e){check(signal);if(ctl.signal.aborted)throw Error('Connection stalled');throw e}
+ finally{clearTimeout(deadline);signal?.removeEventListener('abort',cancel)}
+}
+async function fetchAsset(k,path,signal){
+ check(signal);
+ if(window.offlineBytes){
+  const bytes=await window.offlineBytes(path,signal);check(signal);
+  return decrypt(k,path,bytes)
  }
- if(done!==size)throw Error('Incomplete file');
- return bytes;
+ const url=new URL('media/'+path+'.bin?v=5',location.href).href;
+ const cache=await assetCache();check(signal);
+ if(cache){
+  try{
+   const hit=await cache.match(url);
+   if(hit){
+    const value=await decrypt(k,path,new Uint8Array(await hit.arrayBuffer()));
+    check(signal);signal?.report?.(path,1);return value
+   }
+  }catch{check(signal);cache.delete(url).catch(()=>{})}
+ }
+ for(let attempt=0;;attempt++){
+  try{
+   const raw=await fromWire(url,path,signal,attempt>0);check(signal);
+   const clear=await decrypt(k,path,raw);check(signal);
+   saveAsset(cache,url,raw);signal?.report?.(path,1);return clear
+  }catch(e){
+   check(signal);
+   if(attempt||e.permanent||!navigator.onLine||path==='outline.json'&&e.name==='OperationError')throw e;
+   signal?.retrying?.(path);
+   await new Promise(resolve=>setTimeout(resolve,350))
+  }
+ }
 }
-async function unlock(k,path,signal){
- const raw=await contents(await request('media/'+path+'.bin'+(/^(index|s|e)/.test(path)?'?v=3':''),signal),path,signal);
- return crypto.subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:utf.encode(path)},k,raw.subarray(12));
+if(location.protocol==='https:'||location.hostname==='127.0.0.1'){
+ if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
+
+// A voice switch should keep downloading the same picture. A download or
+// a next-page click can also share the transfer that is already in progress.
+const jobs=new Map();
+function unlock(k,path,signal){
+ if(!key||k!==key)return fetchAsset(k,path,signal);
+ if(signal?.aborted)return Promise.reject(abortError());
+ let job=jobs.get(path);
+ if(!job){
+  const ctrl=new AbortController(),subscribers=new Set();
+  job={ctrl,subscribers};
+  const dispatch=(which,...args)=>{for(const s of subscribers)s.signal?.[which]?.(...args)};
+  ctrl.signal.report=(...args)=>dispatch('report',...args);
+  ctrl.signal.retrying=(...args)=>dispatch('retrying',...args);
+  const local=job;
+  jobs.set(path,local);
+  job.task=fetchAsset(k,path,ctrl.signal).finally(()=>{if(jobs.get(path)===local)jobs.delete(path)})
+ }
+ return new Promise((resolve,reject)=>{
+  const ticket={signal};
+  function release(){
+   signal?.removeEventListener('abort',cancel);
+   job.subscribers.delete(ticket)
+  }
+  function cancel(){
+   release();reject(abortError());
+   queueMicrotask(()=>{
+    if(!job.subscribers.size&&jobs.get(path)===job){jobs.delete(path);job.ctrl.abort()}
+   })
+  }
+  job.subscribers.add(ticket);
+  signal?.addEventListener('abort',cancel,{once:true});
+  job.task.then(value=>{release();resolve(value)},err=>{release();reject(err)})
+ })
+}
+
+
+
 $('gate').onsubmit=async e=>{
  e.preventDefault();if($('enter').disabled)return;
  $('problem').textContent='';$('enter').disabled=true;
@@ -111,10 +215,10 @@ $('gate').onsubmit=async e=>{
   if(!globalThis.crypto?.subtle){$('problem').textContent=T('Open this course over HTTPS in a current browser.','请在新版浏览器中使用 HTTPS 链接。');return}
   if(!/^[A-HJ-NP-Z2-9]{16}$/.test(input)){ $('problem').textContent=T('Enter the 16 letters and numbers of your class code.','请检查班级码，应为 16 位字母和数字。');return }
   $('enter').querySelector('span').textContent=T('Opening course…','正在打开课程…');
-  const config=await (await request('course.json')).json();
+  const config=BOOT.config;
   const base=await crypto.subtle.importKey('raw',utf.encode(input),'PBKDF2',false,['deriveKey']);
   const derived=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(config.salt),c=>c.charCodeAt(0)),iterations:config.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
-  catalog=decode(await unlock(derived,'index.json'));key=derived;
+  outline=await readOutline(derived);catalog=outline.catalog;key=derived;
   $('code').value='';$('login').hidden=true;$('exit').hidden=$('course').hidden=false;
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
   for(const u of catalog)played.set(u.id,Number(pref(progressKey(u)))||0);
@@ -157,12 +261,56 @@ function save(){
  if(!item||!ready||!Number.isFinite(v.currentTime))return;
  let pos=v.ended?item.duration:v.currentTime;played.set(item.id,pos);pref(progressKey(item),String(pos));markPlayed(item)
 }
-function makeScript(){
- chapter=sentence=-1;
- list($('chapter'),unit.ch.map(([t,z,e,kind,n],i)=>[i,stamp(t)+'  ·  '+(kind==='slide'?T('Slide ','第 ')+n+T('  ·  ',' 页  ·  '):'')+(zh?z:e)]),0);
- $('lines').replaceChildren();
- for(const [t,z,e] of unit.cues){let b=el('button'),line=el('span',zh?z:e);line.append(el('small',zh?e:z));b.append(el('b',stamp(t)),line);b.onclick=()=>seek(t);$('lines').append(b)}
+let noteController,noteTask;
+function chapterList(){return item?outline.nav[item.id]:[]}
+function chapterMenu(){
+ chapter=-1;
+ list($('chapter'),chapterList().map(([t,z,e,kind,n],i)=>[i,stamp(t)+'  ·  '+(kind==='slide'?T('Slide ','第 ')+n+T('  ·  ',' 页  ·  '):'')+(zh?z:e)]),0);
+ $('chapter').disabled=false;
+ aria('earlier',T('Previous chapter','上一章'));aria('later',T('Next chapter','下一章'));
 }
+function updateChapter(t){
+ const rows=chapterList(),c=at(rows,t);
+ if(c!==chapter){
+  chapter=c;$('chapter').value=String(c);
+  $('earlier').disabled=c===0;$('later').disabled=c===rows.length-1;
+ }
+ if(!ready)$('pendingChoice').textContent=stamp(t)+' · '+rows[c][zh?1:2]
+}
+function jumpChapter(i){const row=chapterList()[i];if(row)seek(row[0])}
+$('chapter').onchange=e=>jumpChapter(Number(e.target.value));
+$('earlier').onclick=()=>jumpChapter(chapter-1);
+$('later').onclick=()=>jumpChapter(chapter+1);
+function makeScript(){
+ sentence=-1;
+ const root=$('lines');
+ if(!unit){
+  root.replaceChildren(el('p',T('Loading the bilingual transcript…','正在加载双语讲稿…')));
+  return
+ }
+ const fragment=document.createDocumentFragment();
+ for(const [t,z,e] of unit.cues){let b=el('button'),line=el('span',zh?z:e);line.append(el('small',zh?e:z));b.append(el('b',stamp(t)),line);b.onclick=()=>seek(t);fragment.append(b)}
+ root.replaceChildren(fragment)
+}
+function fetchNotes(){
+ if(unit)return Promise.resolve(unit);
+ if(noteTask)return noteTask;
+ noteController=new AbortController();
+ const signal=noteController.signal,u=item;
+ makeScript();
+ noteTask=unlock(key,u.id+'.json',signal).then(decode).then(data=>{
+  check(signal);unit=data;makeScript();progress();return unit
+ }).catch(err=>{
+  if(!signal.aborted){
+   noteTask=null;
+   $('lines').replaceChildren(el('p',T('Transcript unavailable. The chapter list still works.','暂时无法打开讲稿，仍可使用章节目录。')),action(T('Retry transcript','重新加载讲稿'),()=>load(),'solid'))
+  }
+  throw err
+ });
+ return noteTask
+}
+
+
 function at(arr,t){let l=0,h=arr.length;while(l<h){let m=(l+h)>>1;if(arr[m][0]<=t+.0001)l=m+1;else h=m}return Math.max(0,l-1)}
 function renderCaps(){
  let panel=$('captions');panel.hidden=cc==='off';panel.classList.toggle('dual',cc==='both');
@@ -177,20 +325,20 @@ function progress(){
  let t=ready?v.currentTime:seekTarget;
  $('timeline').max=item.duration;$('timeline').value=t;
  $('clock').textContent=stamp(t)+' / '+stamp(Math.round(item.duration));$('timeline').setAttribute('aria-valuetext',$('clock').textContent);
- $('cover').classList.toggle('started',t>.08);
- if(!unit)return;
- checkpoint(t);renderCaps();let c=at(unit.ch,t);if(c!==chapter){chapter=c;$('chapter').value=c}
+ $('cover').classList.toggle('started',t>.08&&!v.paused);
+ updateChapter(t);if(!unit)return;
+ checkpoint(t);renderCaps();
  let j=at(unit.cues,t);if(j!==sentence){
   let list=$('lines');list.children[sentence]?.classList.remove('active');sentence=j;let b=list.children[j];b?.classList.add('active');
   if(b&&$('transcript').open&&!list.matches(':hover'))list.scrollTop=b.offsetTop-list.firstChild.offsetTop-40
  }
 }
 $('transcript').ontoggle=()=>{if($('transcript').open&&sentence>=0){let l=$('lines');l.scrollTop=l.children[sentence].offsetTop-l.firstChild.offsetTop-40}};
-$('chapter').onchange=()=>{if(unit)seek(unit.ch[Number($('chapter').value)][0])};
+
 function state(){
  let paused=v.paused;
  const label=paused?T('Play','播放'):T('Pause','暂停');
- tool('play',paused?'play':'pause',label);tool('cover','play',label);$('cover').classList.toggle('playing',!paused);
+ tool('play',paused?'play':'pause',label);tool('cover','play',label);$('cover').classList.toggle('playing',!paused);if(paused)$('cover').classList.remove('started');
  let muted=a.muted||a.volume===0;
  tool('mute',muted?'mute':'sound',muted?T('Unmute','打开声音'):T('Mute','静音'));
  let fs=document.fullscreenElement||box.classList.contains('wide');tool('full',fs?'shrink':'full',fs?T('Exit full screen','退出全屏'):T('Full screen','全屏'));
@@ -227,7 +375,8 @@ function toggle(){v.paused?start():stop()}
 function attach(m,url,signal){
  if(m.src===url&&m.readyState>=1)return Promise.resolve();
  return new Promise((ok,no)=>{
-  function finish(err){m.onloadedmetadata=m.onerror=null;signal.removeEventListener('abort',cancel);err?no(err):ok()}
+  const timeout=setTimeout(()=>finish(Error('Media timeout')),8500);
+  function finish(err){clearTimeout(timeout);m.onloadedmetadata=m.onerror=null;signal.removeEventListener('abort',cancel);err?no(err):ok()}
   function cancel(){finish(new DOMException('Aborted','AbortError'))}
   signal.addEventListener('abort',cancel,{once:true});m.onloadedmetadata=()=>finish();m.onerror=()=>finish(Error('playback'));m.src=url;m.load()
  })
@@ -239,18 +388,24 @@ function purge(){
 }
 async function track(path,signal){
  if(!tracks.has(path)){
-  let body=await unlock(key,path,signal);signal.throwIfAborted();
+  let body=await unlock(key,path,signal);check(signal);
   const url=URL.createObjectURL(new Blob([body],{type:path.endsWith('mp4')?'video/mp4':'audio/mp4'}));tracks.set(path,url)
  }
  return tracks.get(path);
 }
 function go(u){
- save();stop();ready=false;controller?.abort();purge();clearPrompt();heldAt=-1;guess=-1;
- item=u;unit=null;sentence=chapter=-1;$('chapter').replaceChildren();$('lines').replaceChildren();
+ save();stop();ready=false;controller?.abort();noteController?.abort();noteTask=null;
+ purge();clearPrompt();heldAt=-1;guess=-1;
+ item=u;unit=null;sentence=chapter=-1;
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
  let last=played.get(u.id)||0;seekTarget=last>0&&last<u.duration-2?last:0;
- buildMenu();renderList();load()
+ buildMenu();chapterMenu();renderList();load()
+}
+let loadPercent=0,tryingAgain=false;
+function statusLabel(){
+ $('loadText').textContent=tryingAgain?T('Reconnecting…','正在重新连接…'):loadPercent>=100?T('Preparing video…','正在准备播放…'):T('Loading video','正在加载视频')+' · '+loadPercent+'%';
+ $('reason').textContent=navigator.onLine?T('Video unavailable. Retry or open the slides.','视频暂时无法播放，请重试或先看课件。'):T('You’re offline. Open the slides or reconnect to play.','网络已断开，可先看课件或联网后播放。');
 }
 async function load(){
  let id=++stampId,again=ready?!v.paused:wantsPlay;
@@ -258,39 +413,43 @@ async function load(){
  if(panel)$('prompt').hidden=true;
  ready=false;stop();wantsPlay=again;controller?.abort();controller=new AbortController();
  const signal=controller.signal;
- $('loading').textContent=T('Loading video…','正在加载视频…');$('loading').hidden=false;$('error').hidden=true;$('play').disabled=true;$('cover').hidden=true;
+ loadPercent=0;tryingAgain=false;statusLabel();
+ $('image').hidden=true;$('loading').hidden=false;$('error').hidden=true;$('play').disabled=true;$('cover').hidden=true;
  progress();
  try{
   let u=item;
   const picture=u.id+'/'+(u.id==='x00'?'ZH':view.toUpperCase())+'.mp4';
   const sound=u.id+'/'+speaker[dub]+'.m4a';
-  let parts=new Map([picture,sound].filter(f=>!tracks.has(f)).map(f=>[f,0])),shown=-1;
+  let parts=new Map([picture,sound].filter(f=>!tracks.has(f)).map(f=>[f,0]));
+  signal.retrying=()=>{if(!signal.aborted){tryingAgain=true;statusLabel()}};
   signal.report=(path,frac)=>{
    if(signal.aborted||id!==stampId||!parts.has(path))return;
    parts.set(path,frac);
    const value=Math.floor(100*Array.from(parts.values()).reduce((a,b)=>a+b,0)/parts.size);
-   if(value!==shown){
-    shown=value;
-    $('loading').textContent=value>=100?T('Preparing video…','正在准备播放…'):T('Loading video','正在加载视频')+' · '+value+'%';
+   if(value!==loadPercent||tryingAgain){
+    tryingAgain=false;loadPercent=value;
+    $('loadBar').value=value;statusLabel()
    }
   };
-  const [data,video,audio]=await Promise.all([
-   unit||unlock(key,u.id+'.json',signal).then(decode),track(picture,signal),track(sound,signal)
-  ]);
+  $('loadBar').value=0;
+  // Notes render on arrival, independently of both media files.
+  const [,video,audio]=await Promise.all([fetchNotes(),track(picture,signal),track(sound,signal)]);
   if(id!==stampId)return;
   await Promise.all([attach(v,video,signal),attach(a,audio,signal)]);
   if(id!==stampId)return;
-  if(!unit){unit=data;makeScript()}
   v.playbackRate=a.playbackRate=parseFloat(speed.value);v.muted=true;
   v.currentTime=seekTarget;a.currentTime=seekTarget;ready=true;
-  $('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;progress();state();if(panel)showPrompt();if(wantsPlay)start();
+  $('image').hidden=false;$('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;
+  progress();state();if(panel)showPrompt();if(wantsPlay)start();
  }catch(e){
   if(id!==stampId||signal.aborted)return;
   controller.abort();
-  $('loading').hidden=true;$('error').hidden=false;
-  $('reason').textContent=T('The video could not load. Check your connection, then retry.','视频加载失败，请检查网络再重试。')
+  $('loading').hidden=true;$('error').hidden=false;statusLabel()
  }
 }
+window.addEventListener('online',()=>{if(key&&item&&!ready&&!$('error').hidden)load()});
+
+
 $('retry').onclick=load;
 pic.onchange=()=>{view=pic.value;pref('picture',view);load()};
 lang.onchange=()=>{dub=lang.value;pref('audio',dub);buildMenu();load()};

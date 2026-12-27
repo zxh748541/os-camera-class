@@ -16,7 +16,10 @@ function popModal(dlg){
 }
 function getStudy(){
  if(book)return Promise.resolve(book);
- if(!studying)studying=unlock(key,'study.json').then(data=>book=decode(data)).catch(e=>{studying=null;throw e});
+ if(!studying){
+  const read=typeof DecompressionStream==='undefined'?unlock(key,'study.json').then(decode):unlock(key,'study.gz').then(unpack);
+  studying=read.then(data=>book=data).catch(e=>{studying=null;throw e})
+ }
  return studying
 }
 function downloadFile(blob,file){
@@ -28,70 +31,106 @@ function safeFile(u){
  return (u.id==='x00'?'Overview':(u.k[0]==='L'?'Lab '+u.k[1]:'Week '+u.k))+' - '+u.title[1].replace(/[<>:"/\\|?*]/g,'')
 }
 const courseUnit=(k,tag='o')=>catalog.find(u=>u.k===k&&u.id[0]===tag);
-function visitSlide(k,n){
- const u=courseUnit(k);const t=book.decks[k][n-1].start;closeModals();
- if(item===u&&ready){seek(t);start()}else{go(u);seek(t);wantsPlay=true}
- window.scrollTo(0,0)
-}
-async function preview(k){
- const path='o'+k+'/EN.mp4';
- if(previewKey===path&&paper.readyState>=1)return;
- const rev=++deckNonce;deckCtrl?.abort();deckCtrl=new AbortController();
- const signal=deckCtrl.signal;
- previewKey='';paper.removeAttribute('src');paper.load();
- if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}
- const bytes=await unlock(key,path,signal);if(rev!==deckNonce||!Deck.open)return;
- previewURL=URL.createObjectURL(new Blob([bytes],{type:'video/mp4'}));
- await attach(paper,previewURL,signal);
- if(rev===deckNonce)previewKey=path
-}
-function displaySlide(){
- if(!book||!Deck.open)return;
- const slides=book.decks[deckK];const page=slides[pageIndex-1];if(!page)return;
- $('slideNo').value=pageIndex;$('prevSlide').disabled=pageIndex===1;$('nextSlide').disabled=pageIndex===slides.length;
- $('slideCount').textContent=pageIndex+' / '+slides.length;
- $('jumpLecture').querySelector('span').textContent=T('Watch at ','从此页播放 ')+stamp(page.start);
- if(previewKey!=='o'+deckK+'/EN.mp4')return;
- paper.onseeked=()=>{$('slideWait').hidden=true};
- paper.currentTime=Math.max(page.start,Math.min(paper.duration-.05,page.end-.25));
- paper.setAttribute('aria-label',page.title)
-}
-async function openSlides(k,n=1,fromAnswer=false){
- if(!Deck.open)popModal(Deck);
- const previousDeck=deckK;deckK=k;pageIndex=n;
- $('toQuestion').hidden=!fromAnswer;
- $('slideWait').textContent=T('Opening slides…','正在打开课件…');$('slideWait').hidden=false;
- $('deckMessage').textContent='';$('pptx').disabled=false;
- list($('deckList'),catalog.filter(u=>u.id.startsWith('o')).map(u=>[u.k,label(u)+' · '+nameOf(u)]),k);
- try{
-  await getStudy();if(!Deck.open||k!==deckK)return;
-  list($('slideNo'),book.decks[k].map(p=>[p.page,p.page+' · '+p.title]),n);
-  displaySlide();await preview(k);if(k!==deckK||!Deck.open)return;
-  if(previousDeck===k&&Math.abs(paper.currentTime-(book.decks[k][n-1].end-.25))<.04&&paper.readyState>=2)$('slideWait').hidden=true;
-  displaySlide()
- }catch(err){
-  if(k===deckK&&err.name!=='AbortError'){
-   $('slideWait').textContent=T('Preview unavailable. Download the PowerPoint file to view its animations.','预览暂时不可用，可下载课件查看动画。');
-   $('slideWait').hidden=false
-  }
+function showText(body){
+ const lines=body.split('\n'),root=$('pageText');
+ root.replaceChildren();
+ for(const [i,s] of lines.entries()){
+  const code=/[{};]|^\s*(#include|\/\/)/.test(s);
+  const label=i>0&&i<lines.length-1&&s.length<=36&&!/[.?!:]$/.test(s)&&lines[i+1].length>s.length;
+  root.append(el(code?'code':label?'strong':'p',s))
  }
 }
-$('slidesBtn').onclick=()=>{
+
+function visitSlide(k,n){
+ const u=courseUnit(k),t=outline.decks[k][n-1][2];closeModals();
+ if(item!==u)go(u);
+ seek(t);
+ if(!ready&&!$('error').hidden)load();
+ start();window.scrollTo(0,0)
+}
+let textView=false,warmPage,photoFailed=false;
+function clearPage(){
+ ++deckNonce;deckCtrl?.abort();clearTimeout(warmPage);
+ paper.hidden=true;paper.removeAttribute('src');previewKey='';
+ if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}
+}
+function readMode(){
+ const showText=textView||!previewKey;
+ $('slideWait').hidden=!showText;
+ paper.hidden=showText;
+ $('slideCanvas').classList.toggle('reading',textView||photoFailed);
+ $('slideView').textContent=textView?T('Show slide','查看原图'):T('Read text','阅读文字');
+ $('slideView').setAttribute('aria-pressed',String(textView));
+ $('slideStatus').hidden=textView||!!previewKey;
+ $('slideStatus').textContent=photoFailed?T('Image unavailable. You can still read and turn pages.','图片暂时无法加载，仍可阅读和翻页。'):T('Loading image…','正在加载图片…');
+ $('retryPage').hidden=textView||!photoFailed
+}
+const pagePath=(k,n)=>'pages/'+k+'/'+n+'.webp';
+async function displaySlide(){
+ if(!Deck.open)return;
+ const slides=outline.decks[deckK],[title,body,start]=slides[pageIndex-1];
+ const path=pagePath(deckK,pageIndex);
+ $('slideNo').value=pageIndex;$('prevSlide').disabled=pageIndex===1;$('nextSlide').disabled=pageIndex===slides.length;
+ $('slideCount').textContent=pageIndex+' / '+slides.length;
+ $('jumpLecture').querySelector('span').textContent=T('Watch at ','从此页播放 ')+stamp(start);
+ if(previewKey===path){readMode();return}
+ clearPage();photoFailed=false;
+ const rev=deckNonce;deckCtrl=new AbortController();const signal=deckCtrl.signal;
+ $('pageTitle').textContent=title;showText(body);
+ $('slideWait').scrollTop=0;paper.alt=title;readMode();
+ if(textView)return;
+ let objectURL='';
+ try{
+  const bytes=await unlock(key,path,signal);check(signal);
+  objectURL=URL.createObjectURL(new Blob([bytes],{type:'image/webp'}));
+  const next=new Image();next.src=objectURL;await next.decode();
+  if(rev!==deckNonce||!Deck.open)return;
+  previewKey=path;previewURL=objectURL;objectURL='';paper.src=previewURL;readMode();
+  // Only warm a single adjacent page after the student settles on a slide.
+  if(pageIndex<slides.length&&!window.offlineBytes&&navigator.onLine&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||'')){
+   warmPage=setTimeout(()=>{
+    if(Deck.open&&rev===deckNonce&&!textView&&ready)unlock(key,pagePath(deckK,pageIndex+1),signal).catch(()=>{})
+   },850)
+  }
+ }catch(err){
+  if(rev!==deckNonce||!Deck.open)return;
+  photoFailed=true;readMode()
+ }finally{if(objectURL)URL.revokeObjectURL(objectURL)}
+}
+function openSlides(k,n=1,fromAnswer=false){
+ if(!Deck.open)popModal(Deck);
+ deckK=outline.decks[k]?k:'01';
+ const pages=outline.decks[deckK];
+ pageIndex=Math.max(1,Math.min(pages.length,n));textView=false;
+ $('toQuestion').hidden=!fromAnswer;
+ $('deckMessage').textContent='';
+ list($('deckList'),catalog.filter(u=>u.id.startsWith('o')).map(u=>[u.k,label(u)+' · '+nameOf(u)]),deckK);
+ list($('slideNo'),pages.map(([title],i)=>[i+1,(i+1)+' · '+title]),pageIndex);
+ displaySlide()
+}
+function currentSlides(){
  const k=item.k==='00'?'01':item.k;
- const n=unit&&['o','g'].includes(item.id[0])&&chapter>=0?Math.max(1,unit.ch[chapter][4]||1):1;
+ const n=['o','g'].includes(item.id[0])?chapterList()[chapter]?.[4]||1:1;
  openSlides(k,n)
-};
+}
+$('readNow').onclick=$('readOnError').onclick=$('slidesBtn').onclick=currentSlides;
+$('retryPage').onclick=displaySlide;
+$('slideView').onclick=()=>{textView=!textView;displaySlide()};
 $('deckList').onchange=e=>openSlides(e.target.value);
 $('slideNo').onchange=e=>{pageIndex=Number(e.target.value);displaySlide()};
 $('prevSlide').onclick=()=>{if(pageIndex>1){pageIndex--;displaySlide()}};
-$('nextSlide').onclick=()=>{if(book&&pageIndex<book.decks[deckK].length){pageIndex++;displaySlide()}};
+$('nextSlide').onclick=()=>{if(pageIndex<outline.decks[deckK].length){pageIndex++;displaySlide()}};
 Deck.onkeydown=e=>{
  if(e.target.tagName==='SELECT')return;
  if(['ArrowRight','ArrowLeft'].includes(e.key)){e.preventDefault();$(e.key==='ArrowRight'?'nextSlide':'prevSlide').click()}
 };
-$('jumpLecture').onclick=()=>{if(book)visitSlide(deckK,pageIndex)};
+$('jumpLecture').onclick=()=>visitSlide(deckK,pageIndex);
 $('toQuestion').onclick=()=>openAsk();
-Deck.onclose=()=>{if(Deck.open)return;deckNonce++;deckCtrl?.abort();paper.removeAttribute('src');paper.load();previewKey='';if(previewURL){URL.revokeObjectURL(previewURL);previewURL=''}};
+Deck.onclose=()=>{if(!Deck.open)clearPage()};
+window.addEventListener('online',()=>{if(Deck.open&&photoFailed&&!textView)displaySlide()});
+
+
+
 $('pptx').onclick=async()=>{
  const k=deckK;$('pptx').disabled=true;$('deckMessage').textContent=T('Preparing PowerPoint…','正在准备课件…');
  try{
@@ -124,12 +163,12 @@ $('saveNow').onclick=async()=>{
  finally{$('saveNow').disabled=false}
 };
 function tutorStatus(){
- $('localState').textContent=engine?.semantic?T('On-device course search · No questions uploaded','本机语义检索 · 问题不会上传'):indexTask?T('Preparing semantic search…','正在加载语义索引…'):T('Course text search · On this device','本机课件文字检索')
+ $('localState').textContent=engine?.semantic?T('On-device course search · No questions uploaded','本机语义检索 · 问题不会上传'):indexTask?T('Text search ready · Improving matches…','文字检索已可用，正在优化匹配…'):T('Course text search · On this device','本机课件文字检索')
 }
 async function initTutor(){
  const data=await getStudy();
  if(!engine)engine=createTutor(data,null);
- if(!indexTask&&!engine.semantic)indexTask=unlock(key,'semantic.dat').then(cache=>{engine=createTutor(data,cache)}).catch(()=>{}).finally(()=>{indexTask=null;tutorStatus()});
+ if(!indexTask&&!engine.semantic&&!navigator.connection?.saveData&&!/2g/.test(navigator.connection?.effectiveType||''))indexTask=unlock(key,'semantic.dat').then(cache=>{engine=createTutor(data,cache)}).catch(()=>{}).finally(()=>{indexTask=null;tutorStatus()});
  tutorStatus()
 }
 function suggested(){
@@ -174,7 +213,7 @@ async function askNow(text,previous=lastHit){
  const say=(en,zh)=>cn?zh:en;
  $('suggest').replaceChildren();$('query').value='';chatBubble(raw,'query');
  const row=chatBubble(say('Checking the lessons…','正在查课件…'),'response');endChat();
- if(indexTask)await Promise.race([indexTask,new Promise(r=>setTimeout(r,1400))]);
+
  if(!row.isConnected)return;
  const follow=previous&&/^(why|why is that|another example|give me an example|example|explain again|simpler|what does that mean|举个例子|再举个例子|举例|为什么|说简单点|再说一遍|没懂)[?！!？.。 ]*$/i.test(raw);
  let result=follow?previous:engine.ask(raw,item.k);
