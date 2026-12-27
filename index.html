@@ -2,9 +2,9 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fcfcfa"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
-<title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css?v=3">
-<script src="course.js?v=3" defer></script></head>
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="icon.svg"><link rel="stylesheet" href="style.css?v=4">
+<script src="course.js?v=4" defer></script><script src="download.js?v=4" defer></script><script src="tutor.js?v=4" defer></script><script src="support.js?v=4" defer></script></head>
 <body>
 <header><div class="top wrap">
 <div class="brand"><img src="icon.svg" width="36" height="36" alt="">Camera Lab</div>
@@ -32,7 +32,11 @@
 <main id="course" hidden class="wrap">
 <section id="viewer">
 <div class="kicker"><span id="week"></span><span data-en="Operating Systems" data-zh="操作系统"></span></div>
-<h1 id="title"></h1>
+<div id="lessonHeading"><h1 id="title"></h1><div class="lessonTools">
+<button class="plain" id="slidesBtn" data-icon="monitor"><span data-en="Slides" data-zh="课件"></span></button>
+<button class="plain" id="saveBtn" data-icon="save"><span data-en="Download" data-zh="下载视频"></span></button>
+<button class="plain" id="askBtn" data-icon="chat"><span data-en="Ask OS" data-zh="课程答疑"></span></button>
+</div></div>
 <div id="versions"></div><p id="modeHint"></p>
 <div id="theatre">
 <div class="stage">
@@ -68,4 +72,27 @@
 <dialog id="manual" aria-labelledby="guidetitle"><div class="heading"><h2 id="guidetitle" data-en="How to watch" data-zh="观看指南"></h2><button id="close" class="square"></button></div>
 <div id="steps"></div><div id="example"></div>
 </dialog><div role="status" id="notice" hidden></div>
+<dialog id="deckDialog" aria-labelledby="deckHead">
+<div class="heading"><h2 id="deckHead" data-en="Course slides" data-zh="课程课件"></h2><button class="square dismiss"></button></div>
+<div class="deck-nav"><select id="deckList"></select><button class="solid" id="pptx" data-en="Download PPTX" data-zh="下载 PPTX"></button></div>
+<div id="slideCanvas"><video muted playsinline preload="auto" id="paper"></video><div id="slideWait" role="status"></div></div>
+<div class="deck-nav slide-nav"><button id="prevSlide" data-en="Previous" data-zh="上一页"></button><select id="slideNo"></select><button id="nextSlide" data-en="Next" data-zh="下一页"></button></div>
+<div class="deck-foot"><button id="jumpLecture" class="plain" data-icon="play"><span data-en="Watch this slide" data-zh="听本页讲解"></span></button><span id="slideCount"></span><button class="plain" id="toQuestion" hidden data-en="Back to chat" data-zh="回到答疑"></button><a href="credits.txt" target="_blank" rel="noopener" data-en="Credits" data-zh="素材来源"></a></div>
+<p role="status" id="deckMessage"></p>
+</dialog>
+<dialog id="askDialog" aria-labelledby="askHead">
+<div class="heading"><h2 id="askHead" data-en="Ask OS" data-zh="操作系统答疑"></h2><button class="square dismiss"></button></div>
+<p id="askIntro" data-en="Ask in English or Chinese. Answers come from the course slides and narration." data-zh="中英文都可以问。答案依据本课课件和讲解，并标明出处。"></p>
+<div id="chatLog" role="log" aria-live="polite"></div>
+<div id="suggest"></div>
+<form id="askForm"><label for="query" id="queryLabel" data-en="Your question" data-zh="你的问题"></label><div class="askRow"><input id="query" maxlength="400" autocomplete="off" required><button type="submit" class="solid" id="askSubmit" data-en="Ask" data-zh="提问"></button></div></form>
+<div class="assistFoot"><span id="localState" role="status"></span><button class="plain" id="clearChat" data-en="Clear chat" data-zh="清空"></button></div>
+</dialog>
+<dialog id="saveDialog" aria-labelledby="saveHead">
+<div class="heading"><h2 id="saveHead" data-en="Download video" data-zh="下载视频"></h2><button class="square dismiss"></button></div>
+<p id="saveTitle"></p><div id="saveDesc"></div>
+<p class="dim" data-en="Your MP4 includes this picture and voice, plus English, Chinese and bilingual subtitles. Use a player with subtitle support to switch tracks." data-zh="MP4 保留所选画面与声音，另附英文、中文和双语三条字幕。可在支持字幕的播放器里切换。"></p>
+<button id="saveNow" class="solid" data-en="Save MP4" data-zh="保存 MP4"></button><p id="saveMessage" role="status"></p>
+</dialog>
+
 </body></html>

@@ -1,6 +1,8 @@
 "use strict";
 const $=id=>document.getElementById(id);
 const art={
+ save:'M12 3v12M7 10l5 5 5-5M4 16v5h16v-5',
+ chat:'M3 4H21V17H11L5 21V17H3ZM7 9h10M7 12.5h6',
  help:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M9 9a3 3 0 1 1 4.7 2.5c-1.6 1-1.7 1.3-1.7 2.5m0 3v.1',
  globe:'M22 12a10 10 0 1 1-20 0 10 10 0 0 1 20 0M2 12h20M12 2q-8 9.5 0 20 8-10.5 0-20',
  exit:'M10 3H4v18h6M9 12h12m-5-5 5 5-5 5',
@@ -56,6 +58,9 @@ function setUI(){
  ['film',T('Start with a story','从故事开始'),T('Pick a week or lab. The list is below the player on a phone. Choose Make a guess and press Play. When the video pauses, pick an answer or choose Just watch.','选择周次或实验，手机上目录在播放器下方。点“先猜一猜”播放。暂停时可以猜，也可以点“直接看结果”。')],
  ['book',T('Learn one idea','一次只学一个概念'),T('Learn it connects the story to a camera and gives you a new problem to try. Click Replay if you want to see it again.','“讲明白”把故事用到相机上，再给你一道换了条件的小题。可以点“再看一遍”重播。')],
  ['list',T('When you want more detail','需要深入或复习时'),T('In Full videos, choose Full class for the lesson with demonstrations and practice. Use Slide review to find a particular page of the presentation.','展开“长视频”。“完整课堂”穿插演示和练习，“逐页复习”按课件页序讲，方便直接找某一页。')],
+ ['monitor',T('Browse and save the slides','查看与下载课件'),T('Slides opens the English deck. Pick a page or another week. Download PPTX keeps the original animations. Watch this slide starts the explanation at that page.','点“课件”打开英文课件，选周次和页码。下载的 PPTX 保留原动画，也可以点“从此页播放”听讲解。')],
+ ['save',T('Download your video','下载视频'),T('Choose a picture and narrator, then use Download and Save MP4. Switch subtitles in a compatible player.','选好画面与旁白，点“下载视频”，再点“保存 MP4”。在支持字幕的播放器里可以切换字幕。')],
+ ['chat',T('Ask a question','随时提问'),T('Ask OS searches the lessons in English and Chinese. Open a slide or video from the answer to check it. Your question stays in this browser.','课程答疑支持中英文提问。点答案下面的页码或时间即可核对原文，问题留在本浏览器。')],
  ['monitor',T('Set the picture and menus separately','分别切换画面和菜单'),T('Picture changes the slides or animation. The overview has Chinese visuals only. The language button at the top changes the menus.','“画面”切换课件或动画语言。总览仅提供中文画面。右上角按钮只切换网页菜单。')],
  ['mic',T('Choose the narrator','选择旁白'),T('Under the video, choose Audio, then Voice. English offers Zira and Joe. Mandarin offers Huihui and Kangkang. The video keeps your place.','先选“旁白语言”，再选“声音”。英语有 Zira 和 Joe，普通话有慧慧和康康。更换时保留进度。')],
  ['cc',T('Show or hide captions','开关字幕'),T('Choose English, 中文, Both or Off under Captions. In full screen, use the sliders icon to open these controls.','在“字幕”中选择英语、中文、双语或关闭。全屏时点击调节图标，展开这些设置。')],
@@ -67,7 +72,7 @@ function setUI(){
 }
 function eye(){let hidden=$('code').type==='password';tool('eye',hidden?'eye':'hidden',hidden?T('Show code','显示班级码'):T('Hide code','隐藏班级码'))}
 $('eye').onclick=()=>{$('code').type=$('code').type==='password'?'text':'password';eye()};
-$('language').onclick=()=>{zh=!zh;pref('language',zh?'zh':'en');setUI()};
+$('language').onclick=()=>{zh=!zh;pref('language',zh?'zh':'en');setUI();uiSupport()};
 $('guide').onclick=()=>{$('manual').showModal();$('manual').scrollTop=0};
 $('close').onclick=()=>$('manual').close();
 $('manual').onclick=e=>{if(e.target===$('manual')&&!document.elementsFromPoint(e.clientX,e.clientY).some(n=>n!==$('manual')&&$('manual').contains(n)))$('manual').close()};
@@ -306,7 +311,7 @@ $('full').onclick=async()=>{
 };
 document.onfullscreenchange=state;
 document.addEventListener('keydown',e=>{
- if(!item||$('manual').open||e.altKey||e.ctrlKey||e.metaKey)return;
+ if(!item||document.querySelector('dialog[open]')||e.altKey||e.ctrlKey||e.metaKey)return;
  if(e.key==='Escape'){box.classList.remove('wide');state();return}
  if(e.target.closest('input,select,button,summary'))return;
  const f={' ':toggle,ArrowLeft:()=>$('back').click(),ArrowRight:()=>$('forward').click(),f:()=>$('full').click(),m:()=>$('mute').click(),c:()=>{subs.value=cc==='off'?'en':'off';subs.onchange()}}[e.key];if(typeof f==='function'){e.preventDefault();f()}
