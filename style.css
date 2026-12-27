@@ -164,3 +164,8 @@ body:has(dialog[open]){overflow:hidden}
 #pageText code{display:block;font:0.91em/1.5 Consolas,monospace;white-space:pre-wrap;background:#e6efeb;padding:.25em .6em}
 #pageText p+p{margin-top:.4em}
 #slideWait{scrollbar-color:#a1bdb5 transparent}
+
+.otherServer{display:inline-block;color:var(--teal);font-size:.92rem;text-decoration:underline;text-underline-offset:.19em;padding:8px 0}
+.welcome .otherServer{display:block;text-align:center}
+#error .otherServer{display:block;color:#ccf6e8}
+#viewer>.otherServer{margin-top:5px}

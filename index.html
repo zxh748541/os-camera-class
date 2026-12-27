@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fcfcfa"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-/LDwb5byD2zIf5wLq1k5F6W4yfSJZsmbmgfzbl5lc5U='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bYnOixmG36oXtqYd5SYKYmtgV5G2+EapTbGNfGIYPJc='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PHJlY3Qgd2lkdGg9IjQyIiBoZWlnaHQ9IjQyIiByeD0iMTIiIGZpbGw9IiMxMzNmM2QiLz48cGF0aCBkPSJNNyAxNlE3IDEzIDEwIDEzSDE0TDE2IDEwSDI1TDI3IDEzSDMyUTM1IDEzIDM1IDE2VjI5UTM1IDMyIDMyIDMySDEwUTcgMzIgNyAyOVoiIGZpbGw9IiNmM2Y1ZTgiLz48Y2lyY2xlIGN4PSIyMSIgY3k9IjIyIiByPSI4IiBmaWxsPSIjMTMzZjNkIi8+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMiIgcj0iNSIgZmlsbD0iI2Y0N2I0YyIvPjxjaXJjbGUgY3g9IjMwLjYiIGN5PSIxNi41IiByPSIxLjciIGZpbGw9IiNlZDZiNDAiLz48L3N2Zz4NCg=="><style>*{box-sizing:border-box}
 :root{--ink:#112f32;--teal:#12645b;--line:#dce5e1;--sub:#506668;--pale:#e2f2eb;--accent:#fa8452;--paper:#fdfefc;--s:0 12px 50px #17393510;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23536c69' stroke-width='1.8'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E")}
 [hidden]{display:none!important}body,h1,h2,p{margin:0}html{font:100%/1.5 "Segoe UI",Inter,Arial,"Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}button,select,input{font:inherit;color:inherit}button,select,summary,input[type=range]{cursor:pointer;touch-action:manipulation}
@@ -169,6 +169,11 @@ body:has(dialog[open]){overflow:hidden}
 #pageText code{display:block;font:0.91em/1.5 Consolas,monospace;white-space:pre-wrap;background:#e6efeb;padding:.25em .6em}
 #pageText p+p{margin-top:.4em}
 #slideWait{scrollbar-color:#a1bdb5 transparent}
+
+.otherServer{display:inline-block;color:var(--teal);font-size:.92rem;text-decoration:underline;text-underline-offset:.19em;padding:8px 0}
+.welcome .otherServer{display:block;text-align:center}
+#error .otherServer{display:block;color:#ccf6e8}
+#viewer>.otherServer{margin-top:5px}
 </style>
 </head>
 <body>
@@ -193,7 +198,7 @@ body:has(dialog[open]){overflow:hidden}
 <button id="enter" class="primary" type="submit" data-icon="lock"><span data-en="Sign in to watch" data-zh="登录观看"></span></button>
 </form>
 <p class="access" data-icon="cc" data-en="English and Mandarin audio · Bilingual captions" data-zh="中英双语旁白 · 可切换双语字幕"></p>
-</section>
+<a class="otherServer"></a></section>
 </main>
 <main id="course" hidden class="wrap">
 <section id="viewer">
@@ -212,7 +217,7 @@ body:has(dialog[open]){overflow:hidden}
 <div id="loading" hidden>
 <strong id="pendingChoice"></strong><progress id="loadBar" max="100" value="0" aria-label="Video"></progress>
 <span id="loadText" role="status"></span><button id="readNow" data-en="Read slides now" data-zh="先看课件"></button></div>
-<div id="error" role="alert" hidden><span id="reason"></span><button id="retry" data-en="Try again" data-zh="重试"></button><button id="readOnError" data-en="Open slides" data-zh="打开课件"></button></div>
+<div id="error" role="alert" hidden><span id="reason"></span><button id="retry" data-en="Try again" data-zh="重试"></button><button id="readOnError" data-en="Open slides" data-zh="打开课件"></button><a class="otherServer"></a></div>
 </div>
 <div id="prompt" aria-live="polite" hidden></div><div id="captions"><div id="capen" lang="en"></div><div id="capzh" lang="zh"></div></div>
 <div class="transport">
@@ -232,7 +237,7 @@ body:has(dialog[open]){overflow:hidden}
 </div>
 <label id="holdPanel" hidden><input type="checkbox" id="hold"> <span data-en="Pause for practice questions" data-zh="遇到练习题时暂停"></span></label>
 <details id="transcript"><summary data-en="Transcript" data-zh="双语讲稿"></summary><div id="lines"></div></details>
-</section>
+<a class="otherServer"></a></section>
 <aside>
 <div class="asideTitle"><h2 data-en="Course videos" data-zh="课程目录"></h2><button class="plain" id="share" data-icon="link"><span data-en="Copy link" data-zh="复制链接"></span></button></div>
 <div id="library"></div>
@@ -318,7 +323,34 @@ const label=u=>u.id==='x00'?T('Overview','课程总览'):u.k[0]==='L'?T('Lab '+u
 const version=id=>({s:T('Make a guess','先猜一猜'),e:T('Learn it','讲明白'),o:T('Slide review','逐页复习'),g:T('Full class','完整课堂'),x:T('Overview','总览')})[id[0]];
 function list(target,items,sel){target.replaceChildren();for(let [val,txt] of items)target.add(new Option(txt,val));target.value=sel}
 function notice(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2600)}
+
+const secondarySite='https://camera-lab-teaching-notes.humanemuffin10.chatgpt.site';
+const onSecondary=location.origin===secondarySite;
+const incoming=new URLSearchParams(location.search);
+if(['en','zh'].includes(incoming.get('ui'))){
+ zh=incoming.get('ui')==='zh';pref('language',zh?'zh':'en')
+}
+function serverLink(){
+ const dest=onSecondary?'https://zxh748541.github.io':secondarySite;
+ const topic=location.hash.match(/^#([sgeo](0[1-9]|1[0-3]|L[12])|x00)$/)?.[1]||'s01';
+ const u=new URL('/os-camera-class/',dest);u.searchParams.set('v','6');
+ u.searchParams.set('ui',zh?'zh':'en');u.hash=topic;
+ if(item&&item.id===topic){
+  const pos=ready?v.currentTime:seekTarget;
+  u.searchParams.set('t',String(Math.floor(pos)));
+ }
+ return u.href
+}
+function otherServer(){
+ for(const a of document.querySelectorAll('.otherServer')){
+  a.textContent=onSecondary?T('Try GitHub playback','切换到 GitHub 播放'):T('Use the alternate player','换用独立播放线路');
+  a.href=serverLink();
+  a.onclick=()=>{a.href=serverLink();save();stop()}
+ }
+}
+
 function setUI(){
+ otherServer();
  document.documentElement.lang=zh?'zh-CN':'en';
  document.querySelectorAll('[data-en]').forEach(x=>x.textContent=zh?x.dataset.zh:x.dataset.en);
  document.querySelectorAll('[data-icon]').forEach(x=>{x.querySelector(':scope > svg')?.remove();x.insertAdjacentHTML('afterbegin',icon(x.dataset.icon))});
@@ -384,7 +416,7 @@ function saveAsset(cache,url,bytes){
 async function fromWire(url,path,signal,again){
  const ctl=new AbortController(),cancel=()=>ctl.abort();
  let deadline;
- const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?4500:9500)};
+ const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?6500:18000)};
  check(signal);signal?.addEventListener('abort',cancel,{once:true});arm();
  try{
   const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
@@ -494,6 +526,9 @@ $('gate').onsubmit=async e=>{
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
   for(const u of catalog)played.set(u.id,Number(pref(progressKey(u)))||0);
   window.scrollTo(0,0);go(start);
+  const t=Number(incoming.get('t'));
+  if(Number.isFinite(t)&&t>0&&t<start.duration)seek(t);
+  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=6'+location.hash);
  }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
  finally{$('enter').disabled=false;$('enter').querySelector('span').textContent=T('Sign in to watch','登录观看')}
 };
@@ -671,7 +706,7 @@ function go(u){
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
  let last=played.get(u.id)||0;seekTarget=last>0&&last<u.duration-2?last:0;
- buildMenu();chapterMenu();renderList();load()
+ buildMenu();chapterMenu();renderList();otherServer();load()
 }
 let loadPercent=0,tryingAgain=false;
 function statusLabel(){

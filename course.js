@@ -47,7 +47,34 @@ const label=u=>u.id==='x00'?T('Overview','课程总览'):u.k[0]==='L'?T('Lab '+u
 const version=id=>({s:T('Make a guess','先猜一猜'),e:T('Learn it','讲明白'),o:T('Slide review','逐页复习'),g:T('Full class','完整课堂'),x:T('Overview','总览')})[id[0]];
 function list(target,items,sel){target.replaceChildren();for(let [val,txt] of items)target.add(new Option(txt,val));target.value=sel}
 function notice(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2600)}
+
+const secondarySite='https://camera-lab-teaching-notes.humanemuffin10.chatgpt.site';
+const onSecondary=location.origin===secondarySite;
+const incoming=new URLSearchParams(location.search);
+if(['en','zh'].includes(incoming.get('ui'))){
+ zh=incoming.get('ui')==='zh';pref('language',zh?'zh':'en')
+}
+function serverLink(){
+ const dest=onSecondary?'https://zxh748541.github.io':secondarySite;
+ const topic=location.hash.match(/^#([sgeo](0[1-9]|1[0-3]|L[12])|x00)$/)?.[1]||'s01';
+ const u=new URL('/os-camera-class/',dest);u.searchParams.set('v','6');
+ u.searchParams.set('ui',zh?'zh':'en');u.hash=topic;
+ if(item&&item.id===topic){
+  const pos=ready?v.currentTime:seekTarget;
+  u.searchParams.set('t',String(Math.floor(pos)));
+ }
+ return u.href
+}
+function otherServer(){
+ for(const a of document.querySelectorAll('.otherServer')){
+  a.textContent=onSecondary?T('Try GitHub playback','切换到 GitHub 播放'):T('Use the alternate player','换用独立播放线路');
+  a.href=serverLink();
+  a.onclick=()=>{a.href=serverLink();save();stop()}
+ }
+}
+
 function setUI(){
+ otherServer();
  document.documentElement.lang=zh?'zh-CN':'en';
  document.querySelectorAll('[data-en]').forEach(x=>x.textContent=zh?x.dataset.zh:x.dataset.en);
  document.querySelectorAll('[data-icon]').forEach(x=>{x.querySelector(':scope > svg')?.remove();x.insertAdjacentHTML('afterbegin',icon(x.dataset.icon))});
@@ -113,7 +140,7 @@ function saveAsset(cache,url,bytes){
 async function fromWire(url,path,signal,again){
  const ctl=new AbortController(),cancel=()=>ctl.abort();
  let deadline;
- const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?4500:9500)};
+ const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?6500:18000)};
  check(signal);signal?.addEventListener('abort',cancel,{once:true});arm();
  try{
   const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
@@ -223,6 +250,9 @@ $('gate').onsubmit=async e=>{
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
   for(const u of catalog)played.set(u.id,Number(pref(progressKey(u)))||0);
   window.scrollTo(0,0);go(start);
+  const t=Number(incoming.get('t'));
+  if(Number.isFinite(t)&&t>0&&t<start.duration)seek(t);
+  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=6'+location.hash);
  }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
  finally{$('enter').disabled=false;$('enter').querySelector('span').textContent=T('Sign in to watch','登录观看')}
 };
@@ -400,7 +430,7 @@ function go(u){
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
  let last=played.get(u.id)||0;seekTarget=last>0&&last<u.duration-2?last:0;
- buildMenu();chapterMenu();renderList();load()
+ buildMenu();chapterMenu();renderList();otherServer();load()
 }
 let loadPercent=0,tryingAgain=false;
 function statusLabel(){
