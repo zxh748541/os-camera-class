@@ -48,33 +48,14 @@ const version=id=>({s:T('Make a guess','先猜一猜'),e:T('Learn it','讲明白
 function list(target,items,sel){target.replaceChildren();for(let [val,txt] of items)target.add(new Option(txt,val));target.value=sel}
 function notice(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2600)}
 
-const secondarySite='https://camera-lab-teaching-notes.humanemuffin10.chatgpt.site';
-const onSecondary=location.origin===secondarySite;
+
 const incoming=new URLSearchParams(location.search);
 if(['en','zh'].includes(incoming.get('ui'))){
  zh=incoming.get('ui')==='zh';pref('language',zh?'zh':'en')
 }
-function serverLink(){
- const dest=onSecondary?'https://zxh748541.github.io':secondarySite;
- const topic=location.hash.match(/^#([sgeo](0[1-9]|1[0-3]|L[12])|x00)$/)?.[1]||'s01';
- const u=new URL('/os-camera-class/',dest);u.searchParams.set('v','6');
- u.searchParams.set('ui',zh?'zh':'en');u.hash=topic;
- if(item&&item.id===topic){
-  const pos=ready?v.currentTime:seekTarget;
-  u.searchParams.set('t',String(Math.floor(pos)));
- }
- return u.href
-}
-function otherServer(){
- for(const a of document.querySelectorAll('.otherServer')){
-  a.textContent=onSecondary?T('Try GitHub playback','切换到 GitHub 播放'):T('Use the alternate player','换用独立播放线路');
-  a.href=serverLink();
-  a.onclick=()=>{a.href=serverLink();save();stop()}
- }
-}
 
 function setUI(){
- otherServer();
+
  document.documentElement.lang=zh?'zh-CN':'en';
  document.querySelectorAll('[data-en]').forEach(x=>x.textContent=zh?x.dataset.zh:x.dataset.en);
  document.querySelectorAll('[data-icon]').forEach(x=>{x.querySelector(':scope > svg')?.remove();x.insertAdjacentHTML('afterbegin',icon(x.dataset.icon))});
@@ -104,7 +85,7 @@ $('language').onclick=()=>{zh=!zh;pref('language',zh?'zh':'en');setUI();uiSuppor
 $('guide').onclick=()=>{$('manual').showModal();$('manual').scrollTop=0};
 $('close').onclick=()=>$('manual').close();
 $('manual').onclick=e=>{if(e.target===$('manual')&&!document.elementsFromPoint(e.clientX,e.clientY).some(n=>n!==$('manual')&&$('manual').contains(n)))$('manual').close()};
-$('exit').onclick=()=>{save();stop();controller?.abort();noteController?.abort();key=null;$('code').value='';location.reload()};
+$('exit').onclick=()=>{save();stop();ready=false;purge();memBlocks.clear();controller?.abort();noteController?.abort();key=null;$('code').value='';location.reload()};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notice(T('Video link copied. Share the class code separately.','视频链接已复制，请另行发送班级码。'))}catch{window.prompt(T('Copy this link','复制此链接'),location.href)}};
 const utf=new TextEncoder(),decode=x=>JSON.parse(new TextDecoder().decode(x));
 const abortError=()=>new DOMException('Aborted','AbortError');
@@ -128,22 +109,22 @@ async function assetCache(){
 }
 function saveAsset(cache,url,bytes){
  if(!cache)return;
- const category=url.includes('/pages/')?'pages':/\.(mp4|m4a|pptx)\.bin/.test(url)?'large':'notes';
- const cap={pages:180,large:20,notes:68}[category];
+ const category=url.includes('/parts/')?'blocks':url.includes('/pages/')?'pages':/\.(mp4|m4a|pptx)\.bin/.test(url)?'large':'notes';
+ const cap={blocks:210,pages:180,large:20,notes:68}[category];
  trim=trim.then(async()=>{
   await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}));
   if(category==='notes')return;
-  const keys=(await cache.keys()).filter(q=>category==='pages'?q.url.includes('/pages/'):/\.(mp4|m4a|pptx)\.bin/.test(q.url));
+  const keys=(await cache.keys()).filter(q=>category==='blocks'?q.url.includes('/parts/'):category==='pages'?q.url.includes('/pages/'):/\.(mp4|m4a|pptx)\.bin/.test(q.url));
   for(let n=0;n<keys.length-cap;n++)await cache.delete(keys[n])
  }).catch(()=>{})
 }
 async function fromWire(url,path,signal,again){
  const ctl=new AbortController(),cancel=()=>ctl.abort();
  let deadline;
- const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?6500:18000)};
+ const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?5000:path.startsWith('parts/')?9500:18000)};
  check(signal);signal?.addEventListener('abort',cancel,{once:true});arm();
  try{
-  const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
+  const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|parts\/.+\.0$|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
   if(!res.ok){
    const err=Error('HTTP '+res.status);err.permanent=[400,401,403,404,410].includes(res.status);throw err
   }
@@ -169,7 +150,7 @@ async function fetchAsset(k,path,signal){
   const bytes=await window.offlineBytes(path,signal);check(signal);
   return decrypt(k,path,bytes)
  }
- const url=new URL('media/'+path+'.bin?v=5',location.href).href;
+ const url=new URL('media/'+path+(path.startsWith('parts/')?'.bin?v=7':'.bin?v=5'),location.href).href;
  const cache=await assetCache();check(signal);
  if(cache){
   try{
@@ -192,9 +173,6 @@ async function fetchAsset(k,path,signal){
    await new Promise(resolve=>setTimeout(resolve,350))
   }
  }
-}
-if(location.protocol==='https:'||location.hostname==='127.0.0.1'){
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
 
 // A voice switch should keep downloading the same picture. A download or
@@ -234,17 +212,7 @@ function unlock(k,path,signal){
 
 
 
-$('gate').onsubmit=async e=>{
- e.preventDefault();if($('enter').disabled)return;
- $('problem').textContent='';$('enter').disabled=true;
- let input=$('code').value.toUpperCase().replace(/[-\s]/g,'');
- try{
-  if(!globalThis.crypto?.subtle){$('problem').textContent=T('Open this course over HTTPS in a current browser.','请在新版浏览器中使用 HTTPS 链接。');return}
-  if(!/^[A-HJ-NP-Z2-9]{16}$/.test(input)){ $('problem').textContent=T('Enter the 16 letters and numbers of your class code.','请检查班级码，应为 16 位字母和数字。');return }
-  $('enter').querySelector('span').textContent=T('Opening course…','正在打开课程…');
-  const config=BOOT.config;
-  const base=await crypto.subtle.importKey('raw',utf.encode(input),'PBKDF2',false,['deriveKey']);
-  const derived=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(config.salt),c=>c.charCodeAt(0)),iterations:config.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
+async function openClass(derived){
   outline=await readOutline(derived);catalog=outline.catalog;key=derived;
   $('code').value='';$('login').hidden=true;$('exit').hidden=$('course').hidden=false;
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
@@ -252,10 +220,8 @@ $('gate').onsubmit=async e=>{
   window.scrollTo(0,0);go(start);
   const t=Number(incoming.get('t'));
   if(Number.isFinite(t)&&t>0&&t<start.duration)seek(t);
-  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=6'+location.hash);
- }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
- finally{$('enter').disabled=false;$('enter').querySelector('span').textContent=T('Sign in to watch','登录观看')}
-};
+  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=7'+location.hash);
+}
 
 function buildMenu(){
  $('week').textContent=label(item);$('title').textContent=nameOf(item);document.title=nameOf(item)+' · Camera Lab';$('versions').replaceChildren();
@@ -333,7 +299,7 @@ function fetchNotes(){
  }).catch(err=>{
   if(!signal.aborted){
    noteTask=null;
-   $('lines').replaceChildren(el('p',T('Transcript unavailable. The chapter list still works.','暂时无法打开讲稿，仍可使用章节目录。')),action(T('Retry transcript','重新加载讲稿'),()=>load(),'solid'))
+   $('lines').replaceChildren(el('p',T('Transcript unavailable. The chapter list still works.','暂时无法打开讲稿，仍可使用章节目录。')),action(T('Retry transcript','重新加载讲稿'),()=>fetchNotes().catch(()=>{}),'solid'))
   }
   throw err
  });
@@ -366,7 +332,7 @@ function progress(){
 $('transcript').ontoggle=()=>{if($('transcript').open&&sentence>=0){let l=$('lines');l.scrollTop=l.children[sentence].offsetTop-l.firstChild.offsetTop-40}};
 
 function state(){
- let paused=v.paused;
+ let paused=v.paused&&!rebuffer;
  const label=paused?T('Play','播放'):T('Pause','暂停');
  tool('play',paused?'play':'pause',label);tool('cover','play',label);$('cover').classList.toggle('playing',!paused);if(paused)$('cover').classList.remove('started');
  let muted=a.muted||a.volume===0;
@@ -374,67 +340,215 @@ function state(){
  let fs=document.fullscreenElement||box.classList.contains('wide');tool('full',fs?'shrink':'full',fs?T('Exit full screen','退出全屏'):T('Full screen','全屏'));
  if(!fs)box.classList.remove('choose')
 }
-function stop(){++serial;wantsPlay=false;v.pause();a.pause();state()}
+function stop(){endStall();++serial;wantsPlay=false;v.pause();a.pause();state()}
 function seek(seconds){
  if(!item)return;
  if(panel)clearPrompt();
  let t=Math.max(0,Math.min(item.duration,seconds));
  seekTarget=t;
- if(ready){v.currentTime=t;a.currentTime=t;save()}progress()
+ if(ready){v.currentTime=t;a.currentTime=t;save();if(wantsPlay)showStall()}progress()
 }
 function resync(force=false){
  if(!ready||v.paused||v.ended||v.seeking||v.readyState<2)return;
+ if(a.readyState<3&&!a.seeking&&v.currentTime<item.duration-.25){stallForSound();return}
  if(a.playbackRate!==v.playbackRate)a.playbackRate=v.playbackRate;
- if(!a.seeking&&(force||Math.abs(a.currentTime-v.currentTime)>.13))a.currentTime=v.currentTime;
+ if(!a.seeking&&Math.abs(a.currentTime-v.currentTime)>(force ? .04 : .13))a.currentTime=v.currentTime;
  if(a.paused&&v.currentTime<item.duration-.15)a.play().catch(e=>{if(e.name!=='AbortError'&&ready&&!v.paused){stop();notice(T('Press Play to enable audio.','请点击播放以启用旁白。'))}})
 }
 function start(){
  if(panel==='ask'||panel==='why'){reveal();return}
  if(panel)clearPrompt();
- if(!ready){wantsPlay=true;return}
+ if(!ready){wantsPlay=true;statusLabel();return}
  if(v.ended||v.currentTime>item.duration-.065)seek(0);
- let cur=++serial;
+ endStall();let cur=++serial;
  wantsPlay=true;
- a.currentTime=v.currentTime;a.playbackRate=v.playbackRate=parseFloat(speed.value);
+ if(Math.abs(a.currentTime-v.currentTime)>.04)a.currentTime=v.currentTime;a.playbackRate=v.playbackRate=parseFloat(speed.value);
  Promise.all([v.play(),a.play()]).catch(e=>{
   if(cur!==serial||e.name==='AbortError')return;
   stop();notice(T('Press Play again to enable sound.','请再按一次播放以启用声音。'))
  })
 }
-function toggle(){v.paused?start():stop()}
+function toggle(){v.paused&&!rebuffer?start():stop()}
 function attach(m,url,signal){
  if(m.src===url&&m.readyState>=1)return Promise.resolve();
  return new Promise((ok,no)=>{
-  const timeout=setTimeout(()=>finish(Error('Media timeout')),8500);
+  const timeout=setTimeout(()=>finish(Error('Media timeout')),url.startsWith('blob:')?8500:32000);
   function finish(err){clearTimeout(timeout);m.onloadedmetadata=m.onerror=null;signal.removeEventListener('abort',cancel);err?no(err):ok()}
   function cancel(){finish(new DOMException('Aborted','AbortError'))}
   signal.addEventListener('abort',cancel,{once:true});m.onloadedmetadata=()=>finish();m.onerror=()=>finish(Error('playback'));m.src=url;m.load()
  })
 }
-let tracks=new Map();
+// The index and authentication are independent of this optional streaming layer.
+// In older browsers the same blocks assemble into a normal MP4 Blob.
+const mediaSizes={"e01/0.m4a":389130,"e01/1.m4a":303050,"e01/2.m4a":379038,"e01/3.m4a":299699,"e01/EN.mp4":1219217,"e01/ZH.mp4":1154952,"e02/0.m4a":376445,"e02/1.m4a":332582,"e02/2.m4a":363270,"e02/3.m4a":337247,"e02/EN.mp4":835738,"e02/ZH.mp4":822461,"e03/0.m4a":399228,"e03/1.m4a":317261,"e03/2.m4a":386011,"e03/3.m4a":325036,"e03/EN.mp4":908202,"e03/ZH.mp4":913820,"e04/0.m4a":383774,"e04/1.m4a":309110,"e04/2.m4a":372039,"e04/3.m4a":306094,"e04/EN.mp4":1341860,"e04/ZH.mp4":1323244,"e05/0.m4a":363577,"e05/1.m4a":318312,"e05/2.m4a":353077,"e05/3.m4a":313967,"e05/EN.mp4":1113214,"e05/ZH.mp4":1075732,"e06/0.m4a":389332,"e06/1.m4a":344999,"e06/2.m4a":375886,"e06/3.m4a":337529,"e06/EN.mp4":1520440,"e06/ZH.mp4":1442199,"e07/0.m4a":392931,"e07/1.m4a":353981,"e07/2.m4a":374730,"e07/3.m4a":350062,"e07/EN.mp4":1447952,"e07/ZH.mp4":1499536,"e08/0.m4a":382428,"e08/1.m4a":349033,"e08/2.m4a":373665,"e08/3.m4a":356401,"e08/EN.mp4":872068,"e08/ZH.mp4":847221,"e09/0.m4a":373660,"e09/1.m4a":318416,"e09/2.m4a":361470,"e09/3.m4a":323760,"e09/EN.mp4":1305170,"e09/ZH.mp4":1315893,"e10/0.m4a":386600,"e10/1.m4a":329290,"e10/2.m4a":375485,"e10/3.m4a":330536,"e10/EN.mp4":1048119,"e10/ZH.mp4":1004917,"e11/0.m4a":363791,"e11/1.m4a":327910,"e11/2.m4a":354945,"e11/3.m4a":334505,"e11/EN.mp4":1078118,"e11/ZH.mp4":1063988,"e12/0.m4a":336370,"e12/1.m4a":305042,"e12/2.m4a":326218,"e12/3.m4a":301863,"e12/EN.mp4":1323807,"e12/ZH.mp4":1298215,"e13/0.m4a":381286,"e13/1.m4a":346719,"e13/2.m4a":366362,"e13/3.m4a":354247,"e13/EN.mp4":881362,"e13/ZH.mp4":865116,"eL1/0.m4a":401908,"eL1/1.m4a":291010,"eL1/2.m4a":384527,"eL1/3.m4a":304969,"eL1/EN.mp4":839309,"eL1/ZH.mp4":877453,"eL2/0.m4a":383202,"eL2/1.m4a":321340,"eL2/2.m4a":369490,"eL2/3.m4a":330884,"eL2/EN.mp4":923413,"eL2/ZH.mp4":923860,"g01/0.m4a":5903995,"g01/1.m4a":5232388,"g01/2.m4a":5504754,"g01/3.m4a":5430813,"g01/EN.mp4":4441666,"g01/ZH.mp4":4375567,"g02/0.m4a":6219505,"g02/1.m4a":5434319,"g02/2.m4a":5737165,"g02/3.m4a":5654774,"g02/EN.mp4":4339157,"g02/ZH.mp4":4544019,"g03/0.m4a":7118479,"g03/1.m4a":6171187,"g03/2.m4a":6578704,"g03/3.m4a":6384259,"g03/EN.mp4":4769999,"g03/ZH.mp4":4721826,"g04/0.m4a":6425148,"g04/1.m4a":5555204,"g04/2.m4a":5952059,"g04/3.m4a":5792501,"g04/EN.mp4":4376550,"g04/ZH.mp4":4360074,"g05/0.m4a":5983297,"g05/1.m4a":5296955,"g05/2.m4a":5547119,"g05/3.m4a":5506887,"g05/EN.mp4":4953600,"g05/ZH.mp4":4929460,"g06/0.m4a":6357098,"g06/1.m4a":5617550,"g06/2.m4a":5893677,"g06/3.m4a":5795544,"g06/EN.mp4":4721701,"g06/ZH.mp4":4986757,"g07/0.m4a":6150701,"g07/1.m4a":5497545,"g07/2.m4a":5659650,"g07/3.m4a":5686287,"g07/EN.mp4":4889175,"g07/ZH.mp4":4796336,"g08/0.m4a":5936566,"g08/1.m4a":5269617,"g08/2.m4a":5515115,"g08/3.m4a":5442749,"g08/EN.mp4":4295405,"g08/ZH.mp4":4208552,"g09/0.m4a":5822572,"g09/1.m4a":5317923,"g09/2.m4a":5405676,"g09/3.m4a":5556206,"g09/EN.mp4":4360905,"g09/ZH.mp4":4326973,"g10/0.m4a":5911783,"g10/1.m4a":5328595,"g10/2.m4a":5485325,"g10/3.m4a":5481134,"g10/EN.mp4":4440214,"g10/ZH.mp4":4564872,"g11/0.m4a":5932054,"g11/1.m4a":5210570,"g11/2.m4a":5472400,"g11/3.m4a":5376765,"g11/EN.mp4":4589229,"g11/ZH.mp4":4497516,"g12/0.m4a":5987265,"g12/1.m4a":5451912,"g12/2.m4a":5515579,"g12/3.m4a":5641685,"g12/EN.mp4":4403829,"g12/ZH.mp4":4267255,"g13/0.m4a":6432832,"g13/1.m4a":5790632,"g13/2.m4a":5966776,"g13/3.m4a":5987227,"g13/EN.mp4":4669953,"g13/ZH.mp4":4539308,"gL1/0.m4a":2644054,"gL1/1.m4a":2294392,"gL1/2.m4a":2496112,"gL1/3.m4a":2377376,"gL1/EN.mp4":1624202,"gL1/ZH.mp4":1580946,"gL2/0.m4a":2814803,"gL2/1.m4a":2389630,"gL2/2.m4a":2663525,"gL2/3.m4a":2485935,"gL2/EN.mp4":2064928,"gL2/ZH.mp4":2055056,"o01/0.m4a":4966226,"o01/1.m4a":4260877,"o01/2.m4a":4595874,"o01/3.m4a":4595618,"o01/EN.mp4":3431056,"o01/ZH.mp4":3330459,"o02/0.m4a":4960354,"o02/1.m4a":4243875,"o02/2.m4a":4550698,"o02/3.m4a":4523080,"o02/EN.mp4":3374435,"o02/ZH.mp4":3260351,"o03/0.m4a":5900727,"o03/1.m4a":4927233,"o03/2.m4a":5419577,"o03/3.m4a":5254859,"o03/EN.mp4":3984426,"o03/ZH.mp4":3873199,"o04/0.m4a":5153053,"o04/1.m4a":4260712,"o04/2.m4a":4762813,"o04/3.m4a":4562338,"o04/EN.mp4":3660071,"o04/ZH.mp4":3451897,"o05/0.m4a":4797927,"o05/1.m4a":4183004,"o05/2.m4a":4412546,"o05/3.m4a":4487009,"o05/EN.mp4":3768793,"o05/ZH.mp4":3623646,"o06/0.m4a":4990350,"o06/1.m4a":4325987,"o06/2.m4a":4556810,"o06/3.m4a":4571166,"o06/EN.mp4":3812721,"o06/ZH.mp4":3645009,"o07/0.m4a":4933353,"o07/1.m4a":4293427,"o07/2.m4a":4510347,"o07/3.m4a":4509933,"o07/EN.mp4":3810612,"o07/ZH.mp4":3689577,"o08/0.m4a":4653018,"o08/1.m4a":3995784,"o08/2.m4a":4304155,"o08/3.m4a":4220417,"o08/EN.mp4":3499810,"o08/ZH.mp4":3385992,"o09/0.m4a":4626397,"o09/1.m4a":4219828,"o09/2.m4a":4284604,"o09/3.m4a":4488268,"o09/EN.mp4":3556418,"o09/ZH.mp4":3412481,"o10/0.m4a":4550572,"o10/1.m4a":4080172,"o10/2.m4a":4206557,"o10/3.m4a":4246798,"o10/EN.mp4":3714628,"o10/ZH.mp4":3584100,"o11/0.m4a":4533342,"o11/1.m4a":3956941,"o11/2.m4a":4164807,"o11/3.m4a":4208161,"o11/EN.mp4":3792019,"o11/ZH.mp4":3627255,"o12/0.m4a":4544907,"o12/1.m4a":4106791,"o12/2.m4a":4187276,"o12/3.m4a":4343183,"o12/EN.mp4":3616496,"o12/ZH.mp4":3457268,"o13/0.m4a":5109639,"o13/1.m4a":4519322,"o13/2.m4a":4727006,"o13/3.m4a":4812711,"o13/EN.mp4":3914107,"o13/ZH.mp4":3750509,"oL1/0.m4a":2136025,"oL1/1.m4a":1756266,"oL1/2.m4a":1969058,"oL1/3.m4a":1901644,"oL1/EN.mp4":1285357,"oL1/ZH.mp4":1245645,"oL2/0.m4a":2049943,"oL2/1.m4a":1702831,"oL2/2.m4a":1900484,"oL2/3.m4a":1861438,"oL2/EN.mp4":1436227,"oL2/ZH.mp4":1376688,"s01/0.m4a":222353,"s01/1.m4a":175825,"s01/2.m4a":211708,"s01/3.m4a":175496,"s01/EN.mp4":1070720,"s01/ZH.mp4":1044222,"s02/0.m4a":198885,"s02/1.m4a":180747,"s02/2.m4a":188912,"s02/3.m4a":182065,"s02/EN.mp4":662331,"s02/ZH.mp4":658257,"s03/0.m4a":222105,"s03/1.m4a":190415,"s03/2.m4a":212875,"s03/3.m4a":185860,"s03/EN.mp4":506199,"s03/ZH.mp4":503936,"s04/0.m4a":196869,"s04/1.m4a":169810,"s04/2.m4a":191337,"s04/3.m4a":174528,"s04/EN.mp4":886738,"s04/ZH.mp4":872776,"s05/0.m4a":198523,"s05/1.m4a":184805,"s05/2.m4a":192802,"s05/3.m4a":176174,"s05/EN.mp4":811730,"s05/ZH.mp4":811547,"s06/0.m4a":224378,"s06/1.m4a":188060,"s06/2.m4a":216786,"s06/3.m4a":182749,"s06/EN.mp4":1225078,"s06/ZH.mp4":1194720,"s07/0.m4a":220609,"s07/1.m4a":190966,"s07/2.m4a":206993,"s07/3.m4a":176593,"s07/EN.mp4":854091,"s07/ZH.mp4":865398,"s08/0.m4a":241118,"s08/1.m4a":218632,"s08/2.m4a":233778,"s08/3.m4a":217690,"s08/EN.mp4":549053,"s08/ZH.mp4":542451,"s09/0.m4a":230602,"s09/1.m4a":190673,"s09/2.m4a":215846,"s09/3.m4a":181431,"s09/EN.mp4":851085,"s09/ZH.mp4":876516,"s10/0.m4a":231614,"s10/1.m4a":198587,"s10/2.m4a":223141,"s10/3.m4a":187926,"s10/EN.mp4":606603,"s10/ZH.mp4":603917,"s11/0.m4a":208069,"s11/1.m4a":187652,"s11/2.m4a":201190,"s11/3.m4a":181224,"s11/EN.mp4":597770,"s11/ZH.mp4":590373,"s12/0.m4a":188504,"s12/1.m4a":183514,"s12/2.m4a":180313,"s12/3.m4a":180662,"s12/EN.mp4":1116682,"s12/ZH.mp4":1114411,"s13/0.m4a":205378,"s13/1.m4a":200221,"s13/2.m4a":193213,"s13/3.m4a":207159,"s13/EN.mp4":638905,"s13/ZH.mp4":644409,"sL1/0.m4a":226465,"sL1/1.m4a":191092,"sL1/2.m4a":217572,"sL1/3.m4a":193737,"sL1/EN.mp4":475370,"sL1/ZH.mp4":471770,"sL2/0.m4a":180707,"sL2/1.m4a":183213,"sL2/2.m4a":180333,"sL2/3.m4a":186876,"sL2/EN.mp4":495568,"sL2/ZH.mp4":484070,"x00/0.m4a":1400631,"x00/1.m4a":1367322,"x00/2.m4a":1414711,"x00/3.m4a":1386467,"x00/ZH.mp4":3681988};
+const liveTracks=new Map(),swBridge=navigator.serviceWorker;
+const firstBlock=192*1024,laterBlock=384*1024;
+let workerOnline=false;
+const blockPath=(path,i)=>'parts/'+path+'.'+i;
+const longVideo=path=>/^[go].+\.mp4$/.test(path);
+const blockOffset=(path,i)=>i===1&&longVideo(path)?327680:i?firstBlock+(i-1)*laterBlock:0;
+const blockCount=path=>1+Math.ceil(Math.max(0,mediaSizes[path]-firstBlock)/laterBlock);
+const waitForStream=new Promise(resolve=>{
+ if(!swBridge||!window.ReadableStream||window.offlineBytes)return resolve(false);
+ let waiting;
+ function hello(){
+  const target=swBridge.controller;
+  if(!target||target===waiting)return;
+  waiting=target;
+  const ch=new MessageChannel();
+  ch.port1.onmessage=e=>{
+   ch.port1.close();
+   if(e.data==='ready-7'&&swBridge.controller===target){
+    workerOnline=true;resolve(true)
+   }
+  };
+  try{target.postMessage('camera-stream-7',[ch.port2])}catch{}
+ }
+ swBridge.addEventListener('controllerchange',()=>{workerOnline=false;hello()});
+ swBridge.addEventListener('message',async event=>{
+  const {kind,token,i}=event.data||{},port=event.ports[0];
+  if(kind!=='camera-block-7'||event.source!==swBridge.controller||!port)return;
+  const entry=liveTracks.get(token);
+  const unitRead=new AbortController(),cancel=()=>unitRead.abort();
+  port.onmessage=e=>{if(e.data==='cancel')cancel()};
+  entry?.ctrl.signal.addEventListener('abort',cancel,{once:true});
+  try{
+   if(!entry||!Number.isInteger(i)||i<0||i>=blockCount(entry.path))throw abortError();
+   check(entry.ctrl.signal);
+   // A seek during initial buffering should not have to compete with prefetch.
+   if(i===1&&!memBlocks.has(blockPath(entry.path,i)))
+    await new Promise(ok=>setTimeout(ok,350));
+   const bytes=(await readForPlayback(entry.path,i,unitRead.signal)).slice(0);
+   check(unitRead.signal);
+   port.postMessage(bytes,[bytes])
+  }catch{port.postMessage(null)}finally{entry?.ctrl.signal.removeEventListener('abort',cancel);port.close()}
+ });
+ hello();
+ const reg=window.cameraRegistration||swBridge.register('./sw.js');
+ reg.then(()=>swBridge.ready).then(hello).catch(()=>resolve(false))
+});
+const memBlocks=new Map();
+async function readForPlayback(path,i,signal){
+ try{return await getBlock(path,i,signal)}
+ catch(e){
+  check(signal);
+  if(e.permanent)throw e;
+  // Keep the buffered portion playable during a brief outage.
+  await new Promise(done=>{
+   const finish=()=>{clearTimeout(timer);window.removeEventListener('online',finish);signal.removeEventListener('abort',finish);done()};
+   const timer=setTimeout(finish,navigator.onLine?1700:22000);
+   window.addEventListener('online',finish,{once:true});signal.addEventListener('abort',finish,{once:true})
+  });
+  return getBlock(path,i,signal)
+ }
+}
+async function getBlock(path,i,signal){
+ check(signal);
+ const name=blockPath(path,i);
+ let raw=memBlocks.get(name);
+ if(!raw){
+  raw=await unlock(key,name,signal);check(signal);
+  const bytes=Math.min(blockOffset(path,i+1),mediaSizes[path])-blockOffset(path,i);
+  if(raw.byteLength!==bytes)throw Error('Incorrect media length')
+ }
+ memBlocks.delete(name);memBlocks.set(name,raw);
+ while(memBlocks.size>40)memBlocks.delete(memBlocks.keys().next().value);
+ return raw
+}
+async function wholeTrack(path,signal){
+ const bytes=new Uint8Array(mediaSizes[path]);
+ let n=0,done=0;
+ async function append(){
+  while(n<blockCount(path)){
+   const i=n++,raw=await getBlock(path,i,signal);check(signal);
+   bytes.set(new Uint8Array(raw),blockOffset(path,i));
+   done+=raw.byteLength;signal?.report?.(path,done/bytes.length)
+  }
+ }
+ await Promise.all([append(),append(),append()]);return bytes.buffer
+}
+let tracks=new Map(),plainPlayback=false;
+function discard(path){
+ const url=tracks.get(path);
+ if(!url)return;
+ if(url.startsWith('blob:'))URL.revokeObjectURL(url);
+ else for(const [id,obj] of liveTracks)if(obj.url===url){obj.ctrl.abort();liveTracks.delete(id)}
+ tracks.delete(path)
+}
 function purge(){
- for(const url of tracks.values())URL.revokeObjectURL(url);
- tracks.clear();for(const m of [v,a]){m.removeAttribute('src');m.load()}
+ for(const path of tracks.keys())discard(path);
+ for(const m of [v,a]){m.removeAttribute('src');m.load()}
 }
 async function track(path,signal){
- if(!tracks.has(path)){
-  let body=await unlock(key,path,signal);check(signal);
-  const url=URL.createObjectURL(new Blob([body],{type:path.endsWith('mp4')?'video/mp4':'audio/mp4'}));tracks.set(path,url)
+ if(tracks.has(path))return tracks.get(path);
+ const first=getBlock(path,0,signal);
+ const stream=await Promise.all([first,plainPlayback?false:workerOnline||Promise.race([waitForStream,new Promise(ok=>setTimeout(()=>ok(false),2400))])]).then(p=>p[1]);
+ check(signal);
+ let url;
+ if(stream){
+  const token=(longVideo(path)?'1':'0')+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  url=new URL('stream/'+token+'/'+mediaSizes[path]+'.'+path.slice(-3),location.href).href;
+  liveTracks.set(token,{url,path,ctrl:new AbortController()})
+ }else{
+  const body=await wholeTrack(path,signal);check(signal);
+  url=URL.createObjectURL(new Blob([body],{type:path.endsWith('mp4')?'video/mp4':'audio/mp4'}))
  }
- return tracks.get(path);
+ signal.report?.(path,1);tracks.set(path,url);
+ return url
 }
+let rebuffer=false,stallTimer;
+function endStall(){
+ clearTimeout(stallTimer);rebuffer=false;$('stall').hidden=true
+}
+function showStall(){
+ clearTimeout(stallTimer);
+ stallTimer=setTimeout(()=>{
+  if(ready&&wantsPlay&&(!v.ended&&(a.readyState<3||v.readyState<3))){
+   $('stall').textContent=navigator.onLine?T('Buffering…','正在缓冲…'):T('Waiting for connection…','等待网络恢复…');
+   $('stall').hidden=false
+  }
+ },350)
+}
+function stallForSound(){
+ if(!ready||!wantsPlay||v.paused||a.ended||a.seeking||v.seeking||a.readyState>=3||v.currentTime>item.duration-.25)return;
+ rebuffer=true;v.pause();showStall()
+}
+function tryResume(){
+ if(!ready||!wantsPlay)return;
+ if(rebuffer&&a.readyState>=3){
+  rebuffer=false;
+  v.play().catch(()=>{if(ready)stop()})
+ }
+ if(a.readyState>=3&&v.readyState>=3)endStall()
+}
+a.addEventListener('waiting',stallForSound);
+a.addEventListener('canplay',tryResume);
+v.addEventListener('canplay',tryResume);
+function playbackIssue(){
+ if(!ready||!item||!key)return;
+ seekTarget=v.currentTime;
+ const resume=wantsPlay;
+ save();ready=false;stop();wantsPlay=resume;
+ purge();
+ if(navigator.onLine&&!plainPlayback){plainPlayback=true;load();return}
+ $('loading').hidden=true;$('image').hidden=true;$('cover').hidden=true;$('play').disabled=true;$('error').hidden=false;statusLabel()
+}
+for(const m of [v,a])m.addEventListener('error',()=>{if(m.error)playbackIssue()});
+
 function go(u){
  save();stop();ready=false;controller?.abort();noteController?.abort();noteTask=null;
- purge();clearPrompt();heldAt=-1;guess=-1;
+ purge();plainPlayback=false;clearPrompt();heldAt=-1;guess=-1;
  item=u;unit=null;sentence=chapter=-1;
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
  let last=played.get(u.id)||0;seekTarget=last>0&&last<u.duration-2?last:0;
- buildMenu();chapterMenu();renderList();otherServer();load()
+ buildMenu();chapterMenu();renderList();load()
 }
 let loadPercent=0,tryingAgain=false;
 function statusLabel(){
- $('loadText').textContent=tryingAgain?T('Reconnecting…','正在重新连接…'):loadPercent>=100?T('Preparing video…','正在准备播放…'):T('Loading video','正在加载视频')+' · '+loadPercent+'%';
+ $('loadText').textContent=tryingAgain?T('Reconnecting…','正在重新连接…'):loadPercent>=100?T('Preparing video…','正在准备播放…'):T('Preparing playback','正在准备播放')+' · '+loadPercent+'%';
+ $('playWhenReady').textContent=wantsPlay?T('Cancel autoplay','取消自动播放'):T('Play when ready','准备好后播放');
+ $('playWhenReady').setAttribute('aria-pressed',String(wantsPlay));
  $('reason').textContent=navigator.onLine?T('Video unavailable. Retry or open the slides.','视频暂时无法播放，请重试或先看课件。'):T('You’re offline. Open the slides or reconnect to play.','网络已断开，可先看课件或联网后播放。');
 }
 async function load(){
@@ -450,9 +564,11 @@ async function load(){
   let u=item;
   const picture=u.id+'/'+(u.id==='x00'?'ZH':view.toUpperCase())+'.mp4';
   const sound=u.id+'/'+speaker[dub]+'.m4a';
+  for(const path of tracks.keys())if(path!==picture&&path!==sound)discard(path);
   let parts=new Map([picture,sound].filter(f=>!tracks.has(f)).map(f=>[f,0]));
   signal.retrying=()=>{if(!signal.aborted){tryingAgain=true;statusLabel()}};
   signal.report=(path,frac)=>{
+   if(path.startsWith('parts/')&&path.endsWith('.0')){path=path.slice(6,-2);frac*=.94}
    if(signal.aborted||id!==stampId||!parts.has(path))return;
    parts.set(path,frac);
    const value=Math.floor(100*Array.from(parts.values()).reduce((a,b)=>a+b,0)/parts.size);
@@ -463,24 +579,33 @@ async function load(){
   };
   $('loadBar').value=0;
   // Notes render on arrival, independently of both media files.
-  const [,video,audio]=await Promise.all([fetchNotes(),track(picture,signal),track(sound,signal)]);
+  fetchNotes().catch(()=>{});
+  const [video,audio]=await Promise.all([track(picture,signal),track(sound,signal)]);
   if(id!==stampId)return;
   await Promise.all([attach(v,video,signal),attach(a,audio,signal)]);
   if(id!==stampId)return;
   v.playbackRate=a.playbackRate=parseFloat(speed.value);v.muted=true;
-  v.currentTime=seekTarget;a.currentTime=seekTarget;ready=true;
+  if(Math.abs(v.currentTime-seekTarget)>.02)v.currentTime=seekTarget;
+  if(Math.abs(a.currentTime-seekTarget)>.02)a.currentTime=seekTarget;
+  ready=true;
   $('image').hidden=false;$('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;
   progress();state();if(panel)showPrompt();if(wantsPlay)start();
  }catch(e){
   if(id!==stampId||signal.aborted)return;
   controller.abort();
+  const native=liveTracks.size>0;
+  purge();
+  if(native&&navigator.onLine&&!plainPlayback&&['Media timeout','playback'].includes(e.message)){
+   plainPlayback=true;load();return
+  }
   $('loading').hidden=true;$('error').hidden=false;statusLabel()
  }
 }
-window.addEventListener('online',()=>{if(key&&item&&!ready&&!$('error').hidden)load()});
+window.addEventListener('online',()=>{if(key&&item&&!ready&&!$('error').hidden){plainPlayback=false;load()}else if(key&&item&&ready&&wantsPlay&&($('stall').hidden===false||rebuffer)){const t=v.currentTime;save();stop();ready=false;purge();seekTarget=t;wantsPlay=true;plainPlayback=false;load()}});
 
 
-$('retry').onclick=load;
+$('retry').onclick=()=>{plainPlayback=false;load()};
+$('playWhenReady').onclick=()=>{wantsPlay=!wantsPlay;statusLabel()};
 pic.onchange=()=>{view=pic.value;pref('picture',view);load()};
 lang.onchange=()=>{dub=lang.value;pref('audio',dub);buildMenu();load()};
 voice.onchange=()=>{speaker[dub]=+voice.value;pref(dub,voice.value);load()};
@@ -505,9 +630,9 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest('input,select,button,summary'))return;
  const f={' ':toggle,ArrowLeft:()=>$('back').click(),ArrowRight:()=>$('forward').click(),f:()=>$('full').click(),m:()=>$('mute').click(),c:()=>{subs.value=cc==='off'?'en':'off';subs.onchange()}}[e.key];if(typeof f==='function'){e.preventDefault();f()}
 });
-v.onplay=state;v.onplaying=()=>resync(true);
+v.onplay=state;v.onplaying=()=>{tryResume();resync(true)};
 v.onpause=()=>{a.pause();state();save()};
-v.onwaiting=()=>a.pause();v.onseeking=()=>a.pause();
+v.onwaiting=()=>{a.pause();showStall()};v.onseeking=()=>a.pause();
 v.onseeked=()=>{progress();resync(true)};
 v.onended=()=>{if(!ready)return;stop();save();progress();if(unit?.prompt){panel='end';showPrompt()}};
 v.ontimeupdate=()=>{if(ready){progress();resync()}};

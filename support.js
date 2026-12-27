@@ -146,11 +146,7 @@ $('saveBtn').onclick=()=>{
  $('saveDesc').textContent=[pic.selectedOptions[0].textContent,lang.selectedOptions[0].textContent,voice.selectedOptions[0].textContent,T('Captions','字幕')+' · '+subs.selectedOptions[0].textContent].join('   /   ');
  $('saveMessage').textContent='';$('saveNow').disabled=false
 };
-async function getBytes(path){
- const src=tracks.get(path);
- if(!src)return unlock(key,path);
- const r=await fetch(src);if(!r.ok)throw Error('Asset not available');return r.arrayBuffer()
-}
+async function getBytes(path){return wholeTrack(path)}
 $('saveNow').onclick=async()=>{
  const u=item,driver=speaker[dub],chosen=cc,spoken=dub,which=item.id==='x00'?'ZH':view.toUpperCase();
  const set=$('saveMessage');set.textContent=T('Preparing your MP4…','正在合成 MP4…');$('saveNow').disabled=true;

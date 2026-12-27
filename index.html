@@ -2,7 +2,7 @@
 <html lang="en"><head>
 <meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="theme-color" content="#fcfcfa"><meta name="referrer" content="no-referrer">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-bYnOixmG36oXtqYd5SYKYmtgV5G2+EapTbGNfGIYPJc='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-BQCl3Zm4xUw6YLYiY8ZwJWsfmYe8HUQG1qI7n5QUTUI=' 'sha256-27R89MrbANZl16ktT0E64gl82dmV6qvIUih+8ydkhWI='; style-src 'self' 'unsafe-inline'; img-src 'self' blob: data:; media-src 'self' blob:; connect-src 'self' blob:; object-src 'none'; base-uri 'none'; form-action 'none'">
 <title>Operating Systems · Camera Lab</title><link rel="icon" type="image/svg+xml" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0MiA0MiI+PHJlY3Qgd2lkdGg9IjQyIiBoZWlnaHQ9IjQyIiByeD0iMTIiIGZpbGw9IiMxMzNmM2QiLz48cGF0aCBkPSJNNyAxNlE3IDEzIDEwIDEzSDE0TDE2IDEwSDI1TDI3IDEzSDMyUTM1IDEzIDM1IDE2VjI5UTM1IDMyIDMyIDMySDEwUTcgMzIgNyAyOVoiIGZpbGw9IiNmM2Y1ZTgiLz48Y2lyY2xlIGN4PSIyMSIgY3k9IjIyIiByPSI4IiBmaWxsPSIjMTMzZjNkIi8+PGNpcmNsZSBjeD0iMjEiIGN5PSIyMiIgcj0iNSIgZmlsbD0iI2Y0N2I0YyIvPjxjaXJjbGUgY3g9IjMwLjYiIGN5PSIxNi41IiByPSIxLjciIGZpbGw9IiNlZDZiNDAiLz48L3N2Zz4NCg=="><style>*{box-sizing:border-box}
 :root{--ink:#112f32;--teal:#12645b;--line:#dce5e1;--sub:#506668;--pale:#e2f2eb;--accent:#fa8452;--paper:#fdfefc;--s:0 12px 50px #17393510;--chev:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16' fill='none' stroke='%23536c69' stroke-width='1.8'%3E%3Cpath d='m3 6 5 5 5-5'/%3E%3C/svg%3E")}
 [hidden]{display:none!important}body,h1,h2,p{margin:0}html{font:100%/1.5 "Segoe UI",Inter,Arial,"Microsoft YaHei",sans-serif;color:var(--ink);background:var(--paper)}button,select,input{font:inherit;color:inherit}button,select,summary,input[type=range]{cursor:pointer;touch-action:manipulation}
@@ -169,11 +169,10 @@ body:has(dialog[open]){overflow:hidden}
 #pageText code{display:block;font:0.91em/1.5 Consolas,monospace;white-space:pre-wrap;background:#e6efeb;padding:.25em .6em}
 #pageText p+p{margin-top:.4em}
 #slideWait{scrollbar-color:#a1bdb5 transparent}
-
-.otherServer{display:inline-block;color:var(--teal);font-size:.92rem;text-decoration:underline;text-underline-offset:.19em;padding:8px 0}
-.welcome .otherServer{display:block;text-align:center}
-#error .otherServer{display:block;color:#ccf6e8}
-#viewer>.otherServer{margin-top:5px}
+#stall{position:absolute;bottom:8%;pointer-events:none;background:#10282dee;padding:6px 12px;border-radius:6px;color:white;font-size:.95rem}
+#loading #playWhenReady{background:#75ead2;color:#12383a}
+#loading #playWhenReady[aria-pressed=true]{background:#28494c;color:white}
+@media(max-width:540px){#loading #playWhenReady,#loading #readNow{font-size:.84rem;margin:6px 2px;padding:5px 8px;min-height:32px}}
 </style>
 </head>
 <body>
@@ -198,8 +197,112 @@ body:has(dialog[open]){overflow:hidden}
 <button id="enter" class="primary" type="submit" data-icon="lock"><span data-en="Sign in to watch" data-zh="登录观看"></span></button>
 </form>
 <p class="access" data-icon="cc" data-en="English and Mandarin audio · Bilingual captions" data-zh="中英双语旁白 · 可切换双语字幕"></p>
-<a class="otherServer"></a></section>
-</main>
+</section>
+</main><script>(()=>{
+ 'use strict';
+ const config={"v": 1, "iterations": 600000, "salt": "RiVTkBtEGNkbdmoHW+Myb23fPPdcSOw+"},catalogBlob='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';
+ const $=id=>document.getElementById(id);
+ const gate=$('gate'),code=$('code'),enter=$('enter'),problem=$('problem');
+ const language=$('language'),eye=$('eye'),guide=$('guide'),root=document.documentElement;
+ const isZh=()=>root.lang.startsWith('zh'),T=(en,zh)=>isZh()?zh:en;
+ const bytes=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0));
+ let connect,chosen,busy=false,slow=false,phase='',error='';
+ const connected=new Promise(resolve=>{connect=resolve});
+ const status=document.createElement('div');
+ status.setAttribute('role','status');
+ gate.append(status);
+ gate.noValidate=true;
+ guide.hidden=true;
+
+ function show(){
+  const messages={
+   format:T('Enter all 16 letters and numbers of your class code.','请输入完整的 16 位班级码。'),
+   wrong:T('Check the code your instructor shared and try again.','班级码有误，请核对老师发的班级码后重试。'),
+   browser:T('Open the HTTPS course link in an up-to-date browser.','请使用新版浏览器打开课程的 HTTPS 链接。'),
+   failed:T('The course could not open. Check your connection and try again.','课程未能打开，请检查网络后重试。')
+  };
+  code.setAttribute('aria-invalid',String(error==='format'||error==='wrong'));
+  problem.textContent=messages[error]||'';
+  enter.querySelector('span').textContent=phase==='checking'?T('Checking code…','正在核对班级码…'):
+   phase==='opening'?T('Opening course…','正在打开课程…'):T('Sign in to watch','登录观看');
+  status.replaceChildren();
+  if(slow){
+   const refresh=document.createElement('a');
+   refresh.href=location.href;
+   refresh.textContent=T('Refresh page','刷新页面');
+   refresh.onclick=e=>{e.preventDefault();location.reload()};
+   status.append(T('Still loading. You can wait or refresh. ','页面还在加载，您可以继续等候或刷新。'),refresh);
+  }
+ }
+ function showEye(){
+  const hide=code.type==='password';
+  eye.title=hide?T('Show code','显示班级码'):T('Hide code','隐藏班级码');
+  eye.setAttribute('aria-label',eye.title);
+  eye.innerHTML='<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12Z"/><circle cx="12" cy="12" r="3"/>'+(hide?'':'<path d="M3 3L21 21"/>')+'</svg>';
+ }
+ function paint(zh){
+  root.lang=zh?'zh-CN':'en';
+  for(const node of document.querySelectorAll('header [data-en],#login [data-en]')){
+   node.textContent=zh?node.dataset.zh:node.dataset.en;
+  }
+  language.title=T('Switch menus to Chinese','将菜单切换为英文');
+  showEye();show();
+ }
+ eye.onclick=()=>{code.type=code.type==='password'?'text':'password';showEye()};
+ language.onclick=()=>{chosen=!isZh();paint(chosen)};
+ language.addEventListener('click',()=>{if(!connect&&(busy||error))queueMicrotask(show)});
+ let lang=new URLSearchParams(location.search).get('ui');
+ if(!lang)try{lang=localStorage.getItem('camera.1.language')}catch{}
+ paint(lang==='zh');
+
+ async function verify(input){
+  const utf=new TextEncoder(),subtle=crypto.subtle;
+  const base=await subtle.importKey('raw',utf.encode(input),'PBKDF2',false,['deriveKey']);
+  const key=await subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:bytes(config.salt),iterations:config.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
+  const raw=bytes(catalogBlob);
+  await subtle.decrypt({name:'AES-GCM',iv:raw.subarray(0,12),additionalData:utf.encode('index.json')},key,raw.subarray(12));
+  return key;
+ }
+ code.addEventListener('input',()=>{if(error){error='';show()}});
+ gate.onsubmit=async e=>{
+  e.preventDefault();
+  if(busy)return;
+  let input=code.value.toUpperCase().replace(/[-\s]/g,'');
+  if(!globalThis.crypto?.subtle){error='browser';show();return}
+  if(!/^[A-HJ-NP-Z2-9]{16}$/.test(input)){error='format';show();code.focus();return}
+  busy=enter.disabled=code.readOnly=true;
+  error='';phase='checking';show();
+  const timer=setTimeout(()=>{slow=true;show()},10000);
+  try{
+   const key=await verify(input);
+   input=code.value='';
+   if(code.type!=='password')eye.click();
+   phase='opening';show();
+   const onLogin=await connected;
+   await onLogin(key);
+  }catch(err){
+   error=phase==='checking'&&err.name==='OperationError'?'wrong':'failed';
+  }finally{
+   clearTimeout(timer);
+   slow=busy=enter.disabled=code.readOnly=false;
+   phase='';show();
+   if(error){code.focus();code.select()}
+  }
+ };
+ window.cameraGate=Object.freeze({
+  connect(onLogin){
+   if(!connect||typeof onLogin!=='function')return;
+   const ready=connect;
+   connect=null;
+   guide.hidden=false;
+   if(chosen!==undefined&&chosen!==isZh())language.click();
+   show();
+   ready(onLogin);
+  }
+ });
+})();
+if('serviceWorker' in navigator){window.cameraRegistration=navigator.serviceWorker.register('./sw.js');window.cameraRegistration.catch(()=>{})}
+</script>
 <main id="course" hidden class="wrap">
 <section id="viewer">
 <div class="kicker"><span id="week"></span><span data-en="Operating Systems" data-zh="操作系统"></span></div>
@@ -211,13 +314,13 @@ body:has(dialog[open]){overflow:hidden}
 <div id="versions"></div><p id="modeHint"></p>
 <div id="theatre">
 <div class="stage">
-<div id="image"><video id="screen" playsinline muted preload="auto" disablepictureinpicture></video></div>
-<audio id="sound" preload="auto"></audio>
+<div id="image"><video id="screen" playsinline muted preload="metadata" disablepictureinpicture></video></div>
+<audio id="sound" preload="metadata"></audio>
 <button id="cover" aria-label="Play"></button>
-<div id="loading" hidden>
+<div id="stall" role="status" hidden></div><div id="loading" hidden>
 <strong id="pendingChoice"></strong><progress id="loadBar" max="100" value="0" aria-label="Video"></progress>
-<span id="loadText" role="status"></span><button id="readNow" data-en="Read slides now" data-zh="先看课件"></button></div>
-<div id="error" role="alert" hidden><span id="reason"></span><button id="retry" data-en="Try again" data-zh="重试"></button><button id="readOnError" data-en="Open slides" data-zh="打开课件"></button><a class="otherServer"></a></div>
+<span id="loadText" role="status"></span><button id="playWhenReady" type="button"></button><button id="readNow" data-en="Read slides now" data-zh="先看课件"></button></div>
+<div id="error" role="alert" hidden><span id="reason"></span><button id="retry" data-en="Try again" data-zh="重试"></button><button id="readOnError" data-en="Open slides" data-zh="打开课件"></button></div>
 </div>
 <div id="prompt" aria-live="polite" hidden></div><div id="captions"><div id="capen" lang="en"></div><div id="capzh" lang="zh"></div></div>
 <div class="transport">
@@ -237,7 +340,7 @@ body:has(dialog[open]){overflow:hidden}
 </div>
 <label id="holdPanel" hidden><input type="checkbox" id="hold"> <span data-en="Pause for practice questions" data-zh="遇到练习题时暂停"></span></label>
 <details id="transcript"><summary data-en="Transcript" data-zh="双语讲稿"></summary><div id="lines"></div></details>
-<a class="otherServer"></a></section>
+</section>
 <aside>
 <div class="asideTitle"><h2 data-en="Course videos" data-zh="课程目录"></h2><button class="plain" id="share" data-icon="link"><span data-en="Copy link" data-zh="复制链接"></span></button></div>
 <div id="library"></div>
@@ -324,33 +427,14 @@ const version=id=>({s:T('Make a guess','先猜一猜'),e:T('Learn it','讲明白
 function list(target,items,sel){target.replaceChildren();for(let [val,txt] of items)target.add(new Option(txt,val));target.value=sel}
 function notice(msg){clearTimeout(timer);$('notice').textContent=msg;$('notice').hidden=false;timer=setTimeout(()=>$('notice').hidden=true,2600)}
 
-const secondarySite='https://camera-lab-teaching-notes.humanemuffin10.chatgpt.site';
-const onSecondary=location.origin===secondarySite;
+
 const incoming=new URLSearchParams(location.search);
 if(['en','zh'].includes(incoming.get('ui'))){
  zh=incoming.get('ui')==='zh';pref('language',zh?'zh':'en')
 }
-function serverLink(){
- const dest=onSecondary?'https://zxh748541.github.io':secondarySite;
- const topic=location.hash.match(/^#([sgeo](0[1-9]|1[0-3]|L[12])|x00)$/)?.[1]||'s01';
- const u=new URL('/os-camera-class/',dest);u.searchParams.set('v','6');
- u.searchParams.set('ui',zh?'zh':'en');u.hash=topic;
- if(item&&item.id===topic){
-  const pos=ready?v.currentTime:seekTarget;
-  u.searchParams.set('t',String(Math.floor(pos)));
- }
- return u.href
-}
-function otherServer(){
- for(const a of document.querySelectorAll('.otherServer')){
-  a.textContent=onSecondary?T('Try GitHub playback','切换到 GitHub 播放'):T('Use the alternate player','换用独立播放线路');
-  a.href=serverLink();
-  a.onclick=()=>{a.href=serverLink();save();stop()}
- }
-}
 
 function setUI(){
- otherServer();
+
  document.documentElement.lang=zh?'zh-CN':'en';
  document.querySelectorAll('[data-en]').forEach(x=>x.textContent=zh?x.dataset.zh:x.dataset.en);
  document.querySelectorAll('[data-icon]').forEach(x=>{x.querySelector(':scope > svg')?.remove();x.insertAdjacentHTML('afterbegin',icon(x.dataset.icon))});
@@ -380,7 +464,7 @@ $('language').onclick=()=>{zh=!zh;pref('language',zh?'zh':'en');setUI();uiSuppor
 $('guide').onclick=()=>{$('manual').showModal();$('manual').scrollTop=0};
 $('close').onclick=()=>$('manual').close();
 $('manual').onclick=e=>{if(e.target===$('manual')&&!document.elementsFromPoint(e.clientX,e.clientY).some(n=>n!==$('manual')&&$('manual').contains(n)))$('manual').close()};
-$('exit').onclick=()=>{save();stop();controller?.abort();noteController?.abort();key=null;$('code').value='';location.reload()};
+$('exit').onclick=()=>{save();stop();ready=false;purge();memBlocks.clear();controller?.abort();noteController?.abort();key=null;$('code').value='';location.reload()};
 $('share').onclick=async()=>{try{await navigator.clipboard.writeText(location.href);notice(T('Video link copied. Share the class code separately.','视频链接已复制，请另行发送班级码。'))}catch{window.prompt(T('Copy this link','复制此链接'),location.href)}};
 const utf=new TextEncoder(),decode=x=>JSON.parse(new TextDecoder().decode(x));
 const abortError=()=>new DOMException('Aborted','AbortError');
@@ -404,22 +488,22 @@ async function assetCache(){
 }
 function saveAsset(cache,url,bytes){
  if(!cache)return;
- const category=url.includes('/pages/')?'pages':/\.(mp4|m4a|pptx)\.bin/.test(url)?'large':'notes';
- const cap={pages:180,large:20,notes:68}[category];
+ const category=url.includes('/parts/')?'blocks':url.includes('/pages/')?'pages':/\.(mp4|m4a|pptx)\.bin/.test(url)?'large':'notes';
+ const cap={blocks:210,pages:180,large:20,notes:68}[category];
  trim=trim.then(async()=>{
   await cache.put(url,new Response(bytes,{headers:{'Content-Type':'application/octet-stream'}}));
   if(category==='notes')return;
-  const keys=(await cache.keys()).filter(q=>category==='pages'?q.url.includes('/pages/'):/\.(mp4|m4a|pptx)\.bin/.test(q.url));
+  const keys=(await cache.keys()).filter(q=>category==='blocks'?q.url.includes('/parts/'):category==='pages'?q.url.includes('/pages/'):/\.(mp4|m4a|pptx)\.bin/.test(q.url));
   for(let n=0;n<keys.length-cap;n++)await cache.delete(keys[n])
  }).catch(()=>{})
 }
 async function fromWire(url,path,signal,again){
  const ctl=new AbortController(),cancel=()=>ctl.abort();
  let deadline;
- const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?6500:18000)};
+ const arm=()=>{clearTimeout(deadline);deadline=setTimeout(cancel,path.startsWith('pages/')?5000:path.startsWith('parts/')?9500:18000)};
  check(signal);signal?.addEventListener('abort',cancel,{once:true});arm();
  try{
-  const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
+  const res=await fetch(url,{signal:ctl.signal,credentials:'omit',referrerPolicy:'no-referrer',cache:again?'reload':'default',priority:/^(pages\/|parts\/.+\.0$|[^/]+\.json)/.test(path)?'high':path==='semantic.dat'?'low':'auto'});
   if(!res.ok){
    const err=Error('HTTP '+res.status);err.permanent=[400,401,403,404,410].includes(res.status);throw err
   }
@@ -445,7 +529,7 @@ async function fetchAsset(k,path,signal){
   const bytes=await window.offlineBytes(path,signal);check(signal);
   return decrypt(k,path,bytes)
  }
- const url=new URL('media/'+path+'.bin?v=5',location.href).href;
+ const url=new URL('media/'+path+(path.startsWith('parts/')?'.bin?v=7':'.bin?v=5'),location.href).href;
  const cache=await assetCache();check(signal);
  if(cache){
   try{
@@ -468,9 +552,6 @@ async function fetchAsset(k,path,signal){
    await new Promise(resolve=>setTimeout(resolve,350))
   }
  }
-}
-if(location.protocol==='https:'||location.hostname==='127.0.0.1'){
- if('serviceWorker' in navigator)navigator.serviceWorker.register('./sw.js').catch(()=>{})
 }
 
 // A voice switch should keep downloading the same picture. A download or
@@ -510,17 +591,7 @@ function unlock(k,path,signal){
 
 
 
-$('gate').onsubmit=async e=>{
- e.preventDefault();if($('enter').disabled)return;
- $('problem').textContent='';$('enter').disabled=true;
- let input=$('code').value.toUpperCase().replace(/[-\s]/g,'');
- try{
-  if(!globalThis.crypto?.subtle){$('problem').textContent=T('Open this course over HTTPS in a current browser.','请在新版浏览器中使用 HTTPS 链接。');return}
-  if(!/^[A-HJ-NP-Z2-9]{16}$/.test(input)){ $('problem').textContent=T('Enter the 16 letters and numbers of your class code.','请检查班级码，应为 16 位字母和数字。');return }
-  $('enter').querySelector('span').textContent=T('Opening course…','正在打开课程…');
-  const config=BOOT.config;
-  const base=await crypto.subtle.importKey('raw',utf.encode(input),'PBKDF2',false,['deriveKey']);
-  const derived=await crypto.subtle.deriveKey({name:'PBKDF2',hash:'SHA-256',salt:Uint8Array.from(atob(config.salt),c=>c.charCodeAt(0)),iterations:config.iterations},base,{name:'AES-GCM',length:256},false,['decrypt']);
+async function openClass(derived){
   outline=await readOutline(derived);catalog=outline.catalog;key=derived;
   $('code').value='';$('login').hidden=true;$('exit').hidden=$('course').hidden=false;
   let start=[location.hash.slice(1),pref('last'),'s01'].map(id=>catalog.find(u=>u.id===id)).find(Boolean);
@@ -528,10 +599,8 @@ $('gate').onsubmit=async e=>{
   window.scrollTo(0,0);go(start);
   const t=Number(incoming.get('t'));
   if(Number.isFinite(t)&&t>0&&t<start.duration)seek(t);
-  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=6'+location.hash);
- }catch(e){$('problem').textContent=e.name==='OperationError'?T('That code did not unlock the course. Check it with your instructor.','班级码有误，请核对老师发的班级码。'):T('Could not load the course. Check your connection and try again.','课程加载失败，请检查网络再试。')}
- finally{$('enter').disabled=false;$('enter').querySelector('span').textContent=T('Sign in to watch','登录观看')}
-};
+  if(incoming.has('t')||incoming.has('ui'))history.replaceState(null,'',location.pathname+'?v=7'+location.hash);
+}
 
 function buildMenu(){
  $('week').textContent=label(item);$('title').textContent=nameOf(item);document.title=nameOf(item)+' · Camera Lab';$('versions').replaceChildren();
@@ -609,7 +678,7 @@ function fetchNotes(){
  }).catch(err=>{
   if(!signal.aborted){
    noteTask=null;
-   $('lines').replaceChildren(el('p',T('Transcript unavailable. The chapter list still works.','暂时无法打开讲稿，仍可使用章节目录。')),action(T('Retry transcript','重新加载讲稿'),()=>load(),'solid'))
+   $('lines').replaceChildren(el('p',T('Transcript unavailable. The chapter list still works.','暂时无法打开讲稿，仍可使用章节目录。')),action(T('Retry transcript','重新加载讲稿'),()=>fetchNotes().catch(()=>{}),'solid'))
   }
   throw err
  });
@@ -642,7 +711,7 @@ function progress(){
 $('transcript').ontoggle=()=>{if($('transcript').open&&sentence>=0){let l=$('lines');l.scrollTop=l.children[sentence].offsetTop-l.firstChild.offsetTop-40}};
 
 function state(){
- let paused=v.paused;
+ let paused=v.paused&&!rebuffer;
  const label=paused?T('Play','播放'):T('Pause','暂停');
  tool('play',paused?'play':'pause',label);tool('cover','play',label);$('cover').classList.toggle('playing',!paused);if(paused)$('cover').classList.remove('started');
  let muted=a.muted||a.volume===0;
@@ -650,67 +719,215 @@ function state(){
  let fs=document.fullscreenElement||box.classList.contains('wide');tool('full',fs?'shrink':'full',fs?T('Exit full screen','退出全屏'):T('Full screen','全屏'));
  if(!fs)box.classList.remove('choose')
 }
-function stop(){++serial;wantsPlay=false;v.pause();a.pause();state()}
+function stop(){endStall();++serial;wantsPlay=false;v.pause();a.pause();state()}
 function seek(seconds){
  if(!item)return;
  if(panel)clearPrompt();
  let t=Math.max(0,Math.min(item.duration,seconds));
  seekTarget=t;
- if(ready){v.currentTime=t;a.currentTime=t;save()}progress()
+ if(ready){v.currentTime=t;a.currentTime=t;save();if(wantsPlay)showStall()}progress()
 }
 function resync(force=false){
  if(!ready||v.paused||v.ended||v.seeking||v.readyState<2)return;
+ if(a.readyState<3&&!a.seeking&&v.currentTime<item.duration-.25){stallForSound();return}
  if(a.playbackRate!==v.playbackRate)a.playbackRate=v.playbackRate;
- if(!a.seeking&&(force||Math.abs(a.currentTime-v.currentTime)>.13))a.currentTime=v.currentTime;
+ if(!a.seeking&&Math.abs(a.currentTime-v.currentTime)>(force ? .04 : .13))a.currentTime=v.currentTime;
  if(a.paused&&v.currentTime<item.duration-.15)a.play().catch(e=>{if(e.name!=='AbortError'&&ready&&!v.paused){stop();notice(T('Press Play to enable audio.','请点击播放以启用旁白。'))}})
 }
 function start(){
  if(panel==='ask'||panel==='why'){reveal();return}
  if(panel)clearPrompt();
- if(!ready){wantsPlay=true;return}
+ if(!ready){wantsPlay=true;statusLabel();return}
  if(v.ended||v.currentTime>item.duration-.065)seek(0);
- let cur=++serial;
+ endStall();let cur=++serial;
  wantsPlay=true;
- a.currentTime=v.currentTime;a.playbackRate=v.playbackRate=parseFloat(speed.value);
+ if(Math.abs(a.currentTime-v.currentTime)>.04)a.currentTime=v.currentTime;a.playbackRate=v.playbackRate=parseFloat(speed.value);
  Promise.all([v.play(),a.play()]).catch(e=>{
   if(cur!==serial||e.name==='AbortError')return;
   stop();notice(T('Press Play again to enable sound.','请再按一次播放以启用声音。'))
  })
 }
-function toggle(){v.paused?start():stop()}
+function toggle(){v.paused&&!rebuffer?start():stop()}
 function attach(m,url,signal){
  if(m.src===url&&m.readyState>=1)return Promise.resolve();
  return new Promise((ok,no)=>{
-  const timeout=setTimeout(()=>finish(Error('Media timeout')),8500);
+  const timeout=setTimeout(()=>finish(Error('Media timeout')),url.startsWith('blob:')?8500:32000);
   function finish(err){clearTimeout(timeout);m.onloadedmetadata=m.onerror=null;signal.removeEventListener('abort',cancel);err?no(err):ok()}
   function cancel(){finish(new DOMException('Aborted','AbortError'))}
   signal.addEventListener('abort',cancel,{once:true});m.onloadedmetadata=()=>finish();m.onerror=()=>finish(Error('playback'));m.src=url;m.load()
  })
 }
-let tracks=new Map();
+// The index and authentication are independent of this optional streaming layer.
+// In older browsers the same blocks assemble into a normal MP4 Blob.
+const mediaSizes={"e01/0.m4a":389130,"e01/1.m4a":303050,"e01/2.m4a":379038,"e01/3.m4a":299699,"e01/EN.mp4":1219217,"e01/ZH.mp4":1154952,"e02/0.m4a":376445,"e02/1.m4a":332582,"e02/2.m4a":363270,"e02/3.m4a":337247,"e02/EN.mp4":835738,"e02/ZH.mp4":822461,"e03/0.m4a":399228,"e03/1.m4a":317261,"e03/2.m4a":386011,"e03/3.m4a":325036,"e03/EN.mp4":908202,"e03/ZH.mp4":913820,"e04/0.m4a":383774,"e04/1.m4a":309110,"e04/2.m4a":372039,"e04/3.m4a":306094,"e04/EN.mp4":1341860,"e04/ZH.mp4":1323244,"e05/0.m4a":363577,"e05/1.m4a":318312,"e05/2.m4a":353077,"e05/3.m4a":313967,"e05/EN.mp4":1113214,"e05/ZH.mp4":1075732,"e06/0.m4a":389332,"e06/1.m4a":344999,"e06/2.m4a":375886,"e06/3.m4a":337529,"e06/EN.mp4":1520440,"e06/ZH.mp4":1442199,"e07/0.m4a":392931,"e07/1.m4a":353981,"e07/2.m4a":374730,"e07/3.m4a":350062,"e07/EN.mp4":1447952,"e07/ZH.mp4":1499536,"e08/0.m4a":382428,"e08/1.m4a":349033,"e08/2.m4a":373665,"e08/3.m4a":356401,"e08/EN.mp4":872068,"e08/ZH.mp4":847221,"e09/0.m4a":373660,"e09/1.m4a":318416,"e09/2.m4a":361470,"e09/3.m4a":323760,"e09/EN.mp4":1305170,"e09/ZH.mp4":1315893,"e10/0.m4a":386600,"e10/1.m4a":329290,"e10/2.m4a":375485,"e10/3.m4a":330536,"e10/EN.mp4":1048119,"e10/ZH.mp4":1004917,"e11/0.m4a":363791,"e11/1.m4a":327910,"e11/2.m4a":354945,"e11/3.m4a":334505,"e11/EN.mp4":1078118,"e11/ZH.mp4":1063988,"e12/0.m4a":336370,"e12/1.m4a":305042,"e12/2.m4a":326218,"e12/3.m4a":301863,"e12/EN.mp4":1323807,"e12/ZH.mp4":1298215,"e13/0.m4a":381286,"e13/1.m4a":346719,"e13/2.m4a":366362,"e13/3.m4a":354247,"e13/EN.mp4":881362,"e13/ZH.mp4":865116,"eL1/0.m4a":401908,"eL1/1.m4a":291010,"eL1/2.m4a":384527,"eL1/3.m4a":304969,"eL1/EN.mp4":839309,"eL1/ZH.mp4":877453,"eL2/0.m4a":383202,"eL2/1.m4a":321340,"eL2/2.m4a":369490,"eL2/3.m4a":330884,"eL2/EN.mp4":923413,"eL2/ZH.mp4":923860,"g01/0.m4a":5903995,"g01/1.m4a":5232388,"g01/2.m4a":5504754,"g01/3.m4a":5430813,"g01/EN.mp4":4441666,"g01/ZH.mp4":4375567,"g02/0.m4a":6219505,"g02/1.m4a":5434319,"g02/2.m4a":5737165,"g02/3.m4a":5654774,"g02/EN.mp4":4339157,"g02/ZH.mp4":4544019,"g03/0.m4a":7118479,"g03/1.m4a":6171187,"g03/2.m4a":6578704,"g03/3.m4a":6384259,"g03/EN.mp4":4769999,"g03/ZH.mp4":4721826,"g04/0.m4a":6425148,"g04/1.m4a":5555204,"g04/2.m4a":5952059,"g04/3.m4a":5792501,"g04/EN.mp4":4376550,"g04/ZH.mp4":4360074,"g05/0.m4a":5983297,"g05/1.m4a":5296955,"g05/2.m4a":5547119,"g05/3.m4a":5506887,"g05/EN.mp4":4953600,"g05/ZH.mp4":4929460,"g06/0.m4a":6357098,"g06/1.m4a":5617550,"g06/2.m4a":5893677,"g06/3.m4a":5795544,"g06/EN.mp4":4721701,"g06/ZH.mp4":4986757,"g07/0.m4a":6150701,"g07/1.m4a":5497545,"g07/2.m4a":5659650,"g07/3.m4a":5686287,"g07/EN.mp4":4889175,"g07/ZH.mp4":4796336,"g08/0.m4a":5936566,"g08/1.m4a":5269617,"g08/2.m4a":5515115,"g08/3.m4a":5442749,"g08/EN.mp4":4295405,"g08/ZH.mp4":4208552,"g09/0.m4a":5822572,"g09/1.m4a":5317923,"g09/2.m4a":5405676,"g09/3.m4a":5556206,"g09/EN.mp4":4360905,"g09/ZH.mp4":4326973,"g10/0.m4a":5911783,"g10/1.m4a":5328595,"g10/2.m4a":5485325,"g10/3.m4a":5481134,"g10/EN.mp4":4440214,"g10/ZH.mp4":4564872,"g11/0.m4a":5932054,"g11/1.m4a":5210570,"g11/2.m4a":5472400,"g11/3.m4a":5376765,"g11/EN.mp4":4589229,"g11/ZH.mp4":4497516,"g12/0.m4a":5987265,"g12/1.m4a":5451912,"g12/2.m4a":5515579,"g12/3.m4a":5641685,"g12/EN.mp4":4403829,"g12/ZH.mp4":4267255,"g13/0.m4a":6432832,"g13/1.m4a":5790632,"g13/2.m4a":5966776,"g13/3.m4a":5987227,"g13/EN.mp4":4669953,"g13/ZH.mp4":4539308,"gL1/0.m4a":2644054,"gL1/1.m4a":2294392,"gL1/2.m4a":2496112,"gL1/3.m4a":2377376,"gL1/EN.mp4":1624202,"gL1/ZH.mp4":1580946,"gL2/0.m4a":2814803,"gL2/1.m4a":2389630,"gL2/2.m4a":2663525,"gL2/3.m4a":2485935,"gL2/EN.mp4":2064928,"gL2/ZH.mp4":2055056,"o01/0.m4a":4966226,"o01/1.m4a":4260877,"o01/2.m4a":4595874,"o01/3.m4a":4595618,"o01/EN.mp4":3431056,"o01/ZH.mp4":3330459,"o02/0.m4a":4960354,"o02/1.m4a":4243875,"o02/2.m4a":4550698,"o02/3.m4a":4523080,"o02/EN.mp4":3374435,"o02/ZH.mp4":3260351,"o03/0.m4a":5900727,"o03/1.m4a":4927233,"o03/2.m4a":5419577,"o03/3.m4a":5254859,"o03/EN.mp4":3984426,"o03/ZH.mp4":3873199,"o04/0.m4a":5153053,"o04/1.m4a":4260712,"o04/2.m4a":4762813,"o04/3.m4a":4562338,"o04/EN.mp4":3660071,"o04/ZH.mp4":3451897,"o05/0.m4a":4797927,"o05/1.m4a":4183004,"o05/2.m4a":4412546,"o05/3.m4a":4487009,"o05/EN.mp4":3768793,"o05/ZH.mp4":3623646,"o06/0.m4a":4990350,"o06/1.m4a":4325987,"o06/2.m4a":4556810,"o06/3.m4a":4571166,"o06/EN.mp4":3812721,"o06/ZH.mp4":3645009,"o07/0.m4a":4933353,"o07/1.m4a":4293427,"o07/2.m4a":4510347,"o07/3.m4a":4509933,"o07/EN.mp4":3810612,"o07/ZH.mp4":3689577,"o08/0.m4a":4653018,"o08/1.m4a":3995784,"o08/2.m4a":4304155,"o08/3.m4a":4220417,"o08/EN.mp4":3499810,"o08/ZH.mp4":3385992,"o09/0.m4a":4626397,"o09/1.m4a":4219828,"o09/2.m4a":4284604,"o09/3.m4a":4488268,"o09/EN.mp4":3556418,"o09/ZH.mp4":3412481,"o10/0.m4a":4550572,"o10/1.m4a":4080172,"o10/2.m4a":4206557,"o10/3.m4a":4246798,"o10/EN.mp4":3714628,"o10/ZH.mp4":3584100,"o11/0.m4a":4533342,"o11/1.m4a":3956941,"o11/2.m4a":4164807,"o11/3.m4a":4208161,"o11/EN.mp4":3792019,"o11/ZH.mp4":3627255,"o12/0.m4a":4544907,"o12/1.m4a":4106791,"o12/2.m4a":4187276,"o12/3.m4a":4343183,"o12/EN.mp4":3616496,"o12/ZH.mp4":3457268,"o13/0.m4a":5109639,"o13/1.m4a":4519322,"o13/2.m4a":4727006,"o13/3.m4a":4812711,"o13/EN.mp4":3914107,"o13/ZH.mp4":3750509,"oL1/0.m4a":2136025,"oL1/1.m4a":1756266,"oL1/2.m4a":1969058,"oL1/3.m4a":1901644,"oL1/EN.mp4":1285357,"oL1/ZH.mp4":1245645,"oL2/0.m4a":2049943,"oL2/1.m4a":1702831,"oL2/2.m4a":1900484,"oL2/3.m4a":1861438,"oL2/EN.mp4":1436227,"oL2/ZH.mp4":1376688,"s01/0.m4a":222353,"s01/1.m4a":175825,"s01/2.m4a":211708,"s01/3.m4a":175496,"s01/EN.mp4":1070720,"s01/ZH.mp4":1044222,"s02/0.m4a":198885,"s02/1.m4a":180747,"s02/2.m4a":188912,"s02/3.m4a":182065,"s02/EN.mp4":662331,"s02/ZH.mp4":658257,"s03/0.m4a":222105,"s03/1.m4a":190415,"s03/2.m4a":212875,"s03/3.m4a":185860,"s03/EN.mp4":506199,"s03/ZH.mp4":503936,"s04/0.m4a":196869,"s04/1.m4a":169810,"s04/2.m4a":191337,"s04/3.m4a":174528,"s04/EN.mp4":886738,"s04/ZH.mp4":872776,"s05/0.m4a":198523,"s05/1.m4a":184805,"s05/2.m4a":192802,"s05/3.m4a":176174,"s05/EN.mp4":811730,"s05/ZH.mp4":811547,"s06/0.m4a":224378,"s06/1.m4a":188060,"s06/2.m4a":216786,"s06/3.m4a":182749,"s06/EN.mp4":1225078,"s06/ZH.mp4":1194720,"s07/0.m4a":220609,"s07/1.m4a":190966,"s07/2.m4a":206993,"s07/3.m4a":176593,"s07/EN.mp4":854091,"s07/ZH.mp4":865398,"s08/0.m4a":241118,"s08/1.m4a":218632,"s08/2.m4a":233778,"s08/3.m4a":217690,"s08/EN.mp4":549053,"s08/ZH.mp4":542451,"s09/0.m4a":230602,"s09/1.m4a":190673,"s09/2.m4a":215846,"s09/3.m4a":181431,"s09/EN.mp4":851085,"s09/ZH.mp4":876516,"s10/0.m4a":231614,"s10/1.m4a":198587,"s10/2.m4a":223141,"s10/3.m4a":187926,"s10/EN.mp4":606603,"s10/ZH.mp4":603917,"s11/0.m4a":208069,"s11/1.m4a":187652,"s11/2.m4a":201190,"s11/3.m4a":181224,"s11/EN.mp4":597770,"s11/ZH.mp4":590373,"s12/0.m4a":188504,"s12/1.m4a":183514,"s12/2.m4a":180313,"s12/3.m4a":180662,"s12/EN.mp4":1116682,"s12/ZH.mp4":1114411,"s13/0.m4a":205378,"s13/1.m4a":200221,"s13/2.m4a":193213,"s13/3.m4a":207159,"s13/EN.mp4":638905,"s13/ZH.mp4":644409,"sL1/0.m4a":226465,"sL1/1.m4a":191092,"sL1/2.m4a":217572,"sL1/3.m4a":193737,"sL1/EN.mp4":475370,"sL1/ZH.mp4":471770,"sL2/0.m4a":180707,"sL2/1.m4a":183213,"sL2/2.m4a":180333,"sL2/3.m4a":186876,"sL2/EN.mp4":495568,"sL2/ZH.mp4":484070,"x00/0.m4a":1400631,"x00/1.m4a":1367322,"x00/2.m4a":1414711,"x00/3.m4a":1386467,"x00/ZH.mp4":3681988};
+const liveTracks=new Map(),swBridge=navigator.serviceWorker;
+const firstBlock=192*1024,laterBlock=384*1024;
+let workerOnline=false;
+const blockPath=(path,i)=>'parts/'+path+'.'+i;
+const longVideo=path=>/^[go].+\.mp4$/.test(path);
+const blockOffset=(path,i)=>i===1&&longVideo(path)?327680:i?firstBlock+(i-1)*laterBlock:0;
+const blockCount=path=>1+Math.ceil(Math.max(0,mediaSizes[path]-firstBlock)/laterBlock);
+const waitForStream=new Promise(resolve=>{
+ if(!swBridge||!window.ReadableStream||window.offlineBytes)return resolve(false);
+ let waiting;
+ function hello(){
+  const target=swBridge.controller;
+  if(!target||target===waiting)return;
+  waiting=target;
+  const ch=new MessageChannel();
+  ch.port1.onmessage=e=>{
+   ch.port1.close();
+   if(e.data==='ready-7'&&swBridge.controller===target){
+    workerOnline=true;resolve(true)
+   }
+  };
+  try{target.postMessage('camera-stream-7',[ch.port2])}catch{}
+ }
+ swBridge.addEventListener('controllerchange',()=>{workerOnline=false;hello()});
+ swBridge.addEventListener('message',async event=>{
+  const {kind,token,i}=event.data||{},port=event.ports[0];
+  if(kind!=='camera-block-7'||event.source!==swBridge.controller||!port)return;
+  const entry=liveTracks.get(token);
+  const unitRead=new AbortController(),cancel=()=>unitRead.abort();
+  port.onmessage=e=>{if(e.data==='cancel')cancel()};
+  entry?.ctrl.signal.addEventListener('abort',cancel,{once:true});
+  try{
+   if(!entry||!Number.isInteger(i)||i<0||i>=blockCount(entry.path))throw abortError();
+   check(entry.ctrl.signal);
+   // A seek during initial buffering should not have to compete with prefetch.
+   if(i===1&&!memBlocks.has(blockPath(entry.path,i)))
+    await new Promise(ok=>setTimeout(ok,350));
+   const bytes=(await readForPlayback(entry.path,i,unitRead.signal)).slice(0);
+   check(unitRead.signal);
+   port.postMessage(bytes,[bytes])
+  }catch{port.postMessage(null)}finally{entry?.ctrl.signal.removeEventListener('abort',cancel);port.close()}
+ });
+ hello();
+ const reg=window.cameraRegistration||swBridge.register('./sw.js');
+ reg.then(()=>swBridge.ready).then(hello).catch(()=>resolve(false))
+});
+const memBlocks=new Map();
+async function readForPlayback(path,i,signal){
+ try{return await getBlock(path,i,signal)}
+ catch(e){
+  check(signal);
+  if(e.permanent)throw e;
+  // Keep the buffered portion playable during a brief outage.
+  await new Promise(done=>{
+   const finish=()=>{clearTimeout(timer);window.removeEventListener('online',finish);signal.removeEventListener('abort',finish);done()};
+   const timer=setTimeout(finish,navigator.onLine?1700:22000);
+   window.addEventListener('online',finish,{once:true});signal.addEventListener('abort',finish,{once:true})
+  });
+  return getBlock(path,i,signal)
+ }
+}
+async function getBlock(path,i,signal){
+ check(signal);
+ const name=blockPath(path,i);
+ let raw=memBlocks.get(name);
+ if(!raw){
+  raw=await unlock(key,name,signal);check(signal);
+  const bytes=Math.min(blockOffset(path,i+1),mediaSizes[path])-blockOffset(path,i);
+  if(raw.byteLength!==bytes)throw Error('Incorrect media length')
+ }
+ memBlocks.delete(name);memBlocks.set(name,raw);
+ while(memBlocks.size>40)memBlocks.delete(memBlocks.keys().next().value);
+ return raw
+}
+async function wholeTrack(path,signal){
+ const bytes=new Uint8Array(mediaSizes[path]);
+ let n=0,done=0;
+ async function append(){
+  while(n<blockCount(path)){
+   const i=n++,raw=await getBlock(path,i,signal);check(signal);
+   bytes.set(new Uint8Array(raw),blockOffset(path,i));
+   done+=raw.byteLength;signal?.report?.(path,done/bytes.length)
+  }
+ }
+ await Promise.all([append(),append(),append()]);return bytes.buffer
+}
+let tracks=new Map(),plainPlayback=false;
+function discard(path){
+ const url=tracks.get(path);
+ if(!url)return;
+ if(url.startsWith('blob:'))URL.revokeObjectURL(url);
+ else for(const [id,obj] of liveTracks)if(obj.url===url){obj.ctrl.abort();liveTracks.delete(id)}
+ tracks.delete(path)
+}
 function purge(){
- for(const url of tracks.values())URL.revokeObjectURL(url);
- tracks.clear();for(const m of [v,a]){m.removeAttribute('src');m.load()}
+ for(const path of tracks.keys())discard(path);
+ for(const m of [v,a]){m.removeAttribute('src');m.load()}
 }
 async function track(path,signal){
- if(!tracks.has(path)){
-  let body=await unlock(key,path,signal);check(signal);
-  const url=URL.createObjectURL(new Blob([body],{type:path.endsWith('mp4')?'video/mp4':'audio/mp4'}));tracks.set(path,url)
+ if(tracks.has(path))return tracks.get(path);
+ const first=getBlock(path,0,signal);
+ const stream=await Promise.all([first,plainPlayback?false:workerOnline||Promise.race([waitForStream,new Promise(ok=>setTimeout(()=>ok(false),2400))])]).then(p=>p[1]);
+ check(signal);
+ let url;
+ if(stream){
+  const token=(longVideo(path)?'1':'0')+Array.from(crypto.getRandomValues(new Uint8Array(16)),b=>b.toString(16).padStart(2,'0')).join('');
+  url=new URL('stream/'+token+'/'+mediaSizes[path]+'.'+path.slice(-3),location.href).href;
+  liveTracks.set(token,{url,path,ctrl:new AbortController()})
+ }else{
+  const body=await wholeTrack(path,signal);check(signal);
+  url=URL.createObjectURL(new Blob([body],{type:path.endsWith('mp4')?'video/mp4':'audio/mp4'}))
  }
- return tracks.get(path);
+ signal.report?.(path,1);tracks.set(path,url);
+ return url
 }
+let rebuffer=false,stallTimer;
+function endStall(){
+ clearTimeout(stallTimer);rebuffer=false;$('stall').hidden=true
+}
+function showStall(){
+ clearTimeout(stallTimer);
+ stallTimer=setTimeout(()=>{
+  if(ready&&wantsPlay&&(!v.ended&&(a.readyState<3||v.readyState<3))){
+   $('stall').textContent=navigator.onLine?T('Buffering…','正在缓冲…'):T('Waiting for connection…','等待网络恢复…');
+   $('stall').hidden=false
+  }
+ },350)
+}
+function stallForSound(){
+ if(!ready||!wantsPlay||v.paused||a.ended||a.seeking||v.seeking||a.readyState>=3||v.currentTime>item.duration-.25)return;
+ rebuffer=true;v.pause();showStall()
+}
+function tryResume(){
+ if(!ready||!wantsPlay)return;
+ if(rebuffer&&a.readyState>=3){
+  rebuffer=false;
+  v.play().catch(()=>{if(ready)stop()})
+ }
+ if(a.readyState>=3&&v.readyState>=3)endStall()
+}
+a.addEventListener('waiting',stallForSound);
+a.addEventListener('canplay',tryResume);
+v.addEventListener('canplay',tryResume);
+function playbackIssue(){
+ if(!ready||!item||!key)return;
+ seekTarget=v.currentTime;
+ const resume=wantsPlay;
+ save();ready=false;stop();wantsPlay=resume;
+ purge();
+ if(navigator.onLine&&!plainPlayback){plainPlayback=true;load();return}
+ $('loading').hidden=true;$('image').hidden=true;$('cover').hidden=true;$('play').disabled=true;$('error').hidden=false;statusLabel()
+}
+for(const m of [v,a])m.addEventListener('error',()=>{if(m.error)playbackIssue()});
+
 function go(u){
  save();stop();ready=false;controller?.abort();noteController?.abort();noteTask=null;
- purge();clearPrompt();heldAt=-1;guess=-1;
+ purge();plainPlayback=false;clearPrompt();heldAt=-1;guess=-1;
  item=u;unit=null;sentence=chapter=-1;
  if(u.id!=='x00')mode=u.id[0];
  pref('last',u.id);history.replaceState(null,'','#'+u.id);
  let last=played.get(u.id)||0;seekTarget=last>0&&last<u.duration-2?last:0;
- buildMenu();chapterMenu();renderList();otherServer();load()
+ buildMenu();chapterMenu();renderList();load()
 }
 let loadPercent=0,tryingAgain=false;
 function statusLabel(){
- $('loadText').textContent=tryingAgain?T('Reconnecting…','正在重新连接…'):loadPercent>=100?T('Preparing video…','正在准备播放…'):T('Loading video','正在加载视频')+' · '+loadPercent+'%';
+ $('loadText').textContent=tryingAgain?T('Reconnecting…','正在重新连接…'):loadPercent>=100?T('Preparing video…','正在准备播放…'):T('Preparing playback','正在准备播放')+' · '+loadPercent+'%';
+ $('playWhenReady').textContent=wantsPlay?T('Cancel autoplay','取消自动播放'):T('Play when ready','准备好后播放');
+ $('playWhenReady').setAttribute('aria-pressed',String(wantsPlay));
  $('reason').textContent=navigator.onLine?T('Video unavailable. Retry or open the slides.','视频暂时无法播放，请重试或先看课件。'):T('You’re offline. Open the slides or reconnect to play.','网络已断开，可先看课件或联网后播放。');
 }
 async function load(){
@@ -726,9 +943,11 @@ async function load(){
   let u=item;
   const picture=u.id+'/'+(u.id==='x00'?'ZH':view.toUpperCase())+'.mp4';
   const sound=u.id+'/'+speaker[dub]+'.m4a';
+  for(const path of tracks.keys())if(path!==picture&&path!==sound)discard(path);
   let parts=new Map([picture,sound].filter(f=>!tracks.has(f)).map(f=>[f,0]));
   signal.retrying=()=>{if(!signal.aborted){tryingAgain=true;statusLabel()}};
   signal.report=(path,frac)=>{
+   if(path.startsWith('parts/')&&path.endsWith('.0')){path=path.slice(6,-2);frac*=.94}
    if(signal.aborted||id!==stampId||!parts.has(path))return;
    parts.set(path,frac);
    const value=Math.floor(100*Array.from(parts.values()).reduce((a,b)=>a+b,0)/parts.size);
@@ -739,24 +958,33 @@ async function load(){
   };
   $('loadBar').value=0;
   // Notes render on arrival, independently of both media files.
-  const [,video,audio]=await Promise.all([fetchNotes(),track(picture,signal),track(sound,signal)]);
+  fetchNotes().catch(()=>{});
+  const [video,audio]=await Promise.all([track(picture,signal),track(sound,signal)]);
   if(id!==stampId)return;
   await Promise.all([attach(v,video,signal),attach(a,audio,signal)]);
   if(id!==stampId)return;
   v.playbackRate=a.playbackRate=parseFloat(speed.value);v.muted=true;
-  v.currentTime=seekTarget;a.currentTime=seekTarget;ready=true;
+  if(Math.abs(v.currentTime-seekTarget)>.02)v.currentTime=seekTarget;
+  if(Math.abs(a.currentTime-seekTarget)>.02)a.currentTime=seekTarget;
+  ready=true;
   $('image').hidden=false;$('loading').hidden=true;$('play').disabled=false;$('cover').hidden=false;
   progress();state();if(panel)showPrompt();if(wantsPlay)start();
  }catch(e){
   if(id!==stampId||signal.aborted)return;
   controller.abort();
+  const native=liveTracks.size>0;
+  purge();
+  if(native&&navigator.onLine&&!plainPlayback&&['Media timeout','playback'].includes(e.message)){
+   plainPlayback=true;load();return
+  }
   $('loading').hidden=true;$('error').hidden=false;statusLabel()
  }
 }
-window.addEventListener('online',()=>{if(key&&item&&!ready&&!$('error').hidden)load()});
+window.addEventListener('online',()=>{if(key&&item&&!ready&&!$('error').hidden){plainPlayback=false;load()}else if(key&&item&&ready&&wantsPlay&&($('stall').hidden===false||rebuffer)){const t=v.currentTime;save();stop();ready=false;purge();seekTarget=t;wantsPlay=true;plainPlayback=false;load()}});
 
 
-$('retry').onclick=load;
+$('retry').onclick=()=>{plainPlayback=false;load()};
+$('playWhenReady').onclick=()=>{wantsPlay=!wantsPlay;statusLabel()};
 pic.onchange=()=>{view=pic.value;pref('picture',view);load()};
 lang.onchange=()=>{dub=lang.value;pref('audio',dub);buildMenu();load()};
 voice.onchange=()=>{speaker[dub]=+voice.value;pref(dub,voice.value);load()};
@@ -781,9 +1009,9 @@ document.addEventListener('keydown',e=>{
  if(e.target.closest('input,select,button,summary'))return;
  const f={' ':toggle,ArrowLeft:()=>$('back').click(),ArrowRight:()=>$('forward').click(),f:()=>$('full').click(),m:()=>$('mute').click(),c:()=>{subs.value=cc==='off'?'en':'off';subs.onchange()}}[e.key];if(typeof f==='function'){e.preventDefault();f()}
 });
-v.onplay=state;v.onplaying=()=>resync(true);
+v.onplay=state;v.onplaying=()=>{tryResume();resync(true)};
 v.onpause=()=>{a.pause();state();save()};
-v.onwaiting=()=>a.pause();v.onseeking=()=>a.pause();
+v.onwaiting=()=>{a.pause();showStall()};v.onseeking=()=>a.pause();
 v.onseeked=()=>{progress();resync(true)};
 v.onended=()=>{if(!ready)return;stop();save();progress();if(unit?.prompt){panel='end';showPrompt()}};
 v.ontimeupdate=()=>{if(ready){progress();resync()}};
@@ -1292,11 +1520,7 @@ $('saveBtn').onclick=()=>{
  $('saveDesc').textContent=[pic.selectedOptions[0].textContent,lang.selectedOptions[0].textContent,voice.selectedOptions[0].textContent,T('Captions','字幕')+' · '+subs.selectedOptions[0].textContent].join('   /   ');
  $('saveMessage').textContent='';$('saveNow').disabled=false
 };
-async function getBytes(path){
- const src=tracks.get(path);
- if(!src)return unlock(key,path);
- const r=await fetch(src);if(!r.ok)throw Error('Asset not available');return r.arrayBuffer()
-}
+async function getBytes(path){return wholeTrack(path)}
 $('saveNow').onclick=async()=>{
  const u=item,driver=speaker[dub],chosen=cc,spoken=dub,which=item.id==='x00'?'ZH':view.toUpperCase();
  const set=$('saveMessage');set.textContent=T('Preparing your MP4…','正在合成 MP4…');$('saveNow').disabled=true;
@@ -1387,4 +1611,7 @@ $('askBtn').onclick=openAsk;
 $('askForm').onsubmit=e=>{e.preventDefault();askNow($('query').value)};
 $('clearChat').onclick=()=>{turnNumber++;lastHit=null;$('chatLog').replaceChildren();$('query').value='';suggested();$('query').focus()};
 
-</script></body></html>
+
+window.cameraGate.connect(openClass);
+if(swBridge)swBridge.ready.then(reg=>reg.active?.postMessage('cache-course')).catch(()=>{});
+</script><!--camera-release-1e40dc9a93c292--></body></html>
